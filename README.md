@@ -1,86 +1,82 @@
-# Atelier 360° · Panorama shader editor
+# Atelier 3D · Procedural world editor
 
-[**Open the editor →**](https://gokayfem.github.io/panorama-shader-editor/)
+[**Open the editor →**](https://gokayfem.github.io/panorama-shader-editor/?world=tide)
 
-Paint a shader onto a 360° world. Turn the camera, change the shader, and the paint stays where you put it. Export the result as a panorama or a single HTML file anyone can explore offline.
+Fly through four worlds built in GLSL. Click a structure to move it. Change the geometry of a whole city with a slider, or rewrite the vertex shader while you're inside it.
 
-[![Painting Blueprint over the observatory, rotating the camera, then switching the painted area to Gold leaf](docs/paint.gif)](https://gokayfem.github.io/panorama-shader-editor/?world=tide&style=cyan)
+[![The brass rings change size and tilt as the camera circles the orrery](docs/shape.gif)](https://gokayfem.github.io/panorama-shader-editor/?world=tide)
 
-**Try the brush.** Select **Blueprint → Brush → Style**. Paint across the brass rings, then click **Gold leaf**. Right-drag or select **Look** to turn around. Switch **Style area** back to **Entire world** to keep the mask for later. **Source** compares the unedited panorama from the same angle.
+**Try it in 30 seconds.** Open **Shape** and change **Sphere radius**. Press **V** to see it from the side. Select **Clay** to inspect the geometry, then click the rings and move the armillary across the lagoon. The shadows and reflection follow.
 
-## Four worlds, eight looks
+## Explore
 
-| Jump into a world | Try this |
-|---|---|
-| [The Orrery · Gold leaf](https://gokayfem.github.io/panorama-shader-editor/?world=tide&style=gold) | Adjust foil coverage in **Tune** until only the brass and reflections catch the light. |
-| [Lantern Quay · Living](https://gokayfem.github.io/panorama-shader-editor/?world=ember&style=living) | Follow the red bridge and watch the lights pulse. |
-| [Porcelain Sea · Tapestry](https://gokayfem.github.io/panorama-shader-editor/?world=reef&style=weave) | Zoom into a shell and adjust the stitch size. Switch to **Living** for moving caustics. |
-| [Ochre Vale · Blueprint](https://gokayfem.github.io/panorama-shader-editor/?world=dune&style=cyan) | Paint architectural linework over the dunes. |
+![The observatory, lantern city, porcelain reef and desert, rendered by the procedural engine](docs/worlds.jpg)
 
-![Each row shows the same viewpoint in one world with three different shaders](docs/gallery.jpg)
+| World | Geometry to change | Source |
+|---|---|---|
+| [The Orrery](https://gokayfem.github.io/panorama-shader-editor/?world=tide) | Rotate graduated brass bands, tilt the axis and raise the surrounding colonnades. | [tide.js](proc/scenes/tide.js) |
+| [Lantern Quay](https://gokayfem.github.io/panorama-shader-editor/?world=ember) | Raise the canal bridges, curl the eaves and change the height of each storey. | [ember.js](proc/scenes/ember.js) |
+| [Porcelain Sea](https://gokayfem.github.io/panorama-shader-editor/?world=reef) | Grow coral, resize spiral shells, lift the vaults and change the cobalt glaze. | [reef.js](proc/scenes/reef.js) |
+| [Ochre Vale](https://gokayfem.github.io/panorama-shader-editor/?world=dune) | Turn a monumental ring, resize its floating orb and reshape dunes around an oasis. | [dune.js](proc/scenes/dune.js) |
 
-Native, Risograph, Gold leaf, Cel ink, Blueprint, Tapestry, Soft pastel and Living are editable GLSL programs. The first **Tune** slider changes the active shader's material setting. Other controls adjust exposure, style blend, particles, haze, light direction and surface relief.
+Every world has three viewpoints and seven looks. **Clay** replaces surface colors with neutral lighting on the geometry. **Gold leaf**, **Blueprint**, **Woodcut**, **Risograph** and **Moonlight** reinterpret the rendered scene. **Atelier** shows each world's own materials.
 
 ## Controls
 
-[![The Orrery in the editor](docs/editor.jpg)](https://gokayfem.github.io/panorama-shader-editor/)
+[![Lantern Quay in the editor](docs/atelier.jpg)](https://gokayfem.github.io/panorama-shader-editor/?world=ember)
 
 | Action | Control |
 |---|---|
-| Look around or zoom | Drag or arrow keys. Scroll, pinch, or use + and −. |
-| Lean within the depth field | Shift-drag or use the two Lean sliders in Tune. |
-| Change look | Thumbnail or keys 1–8. On small screens, swipe the strip. |
-| Paint | Brush → Style, Glow, Mist or Erase. Right-drag turns the camera. |
-| Inspect | B toggles Source, 0 resets the view, Space rotates, H hides controls, Esc returns. |
-| Undo or redo | Toolbar arrows, ⌘/Ctrl Z or ⇧ ⌘/Ctrl Z. Switching worlds resets history. |
-| Apply GLSL | Code → Apply or ⌘/Ctrl Enter. A compile error keeps the last working program. |
+| Turn | Drag |
+| Fly | WASD or arrow keys, Q down, E up, Shift for a speed boost |
+| Move forward or back | Scroll or pinch. Touch devices also get a flight pad. |
+| Change viewpoint | V cycles through three views. 0 resets the camera. |
+| Edit a structure | Click or tap it. Move X/Y/Z, adjust height or hide it in **Pick**. |
+| Change a whole world | **Shape** for dimensions and seed. **Light** for sun direction, haze, bloom, exposure, animation speed and field of view. |
+| Inspect | 1–7 change looks, Space pauses animation, H hides the controls, Esc returns. |
+| Undo / redo | Toolbar arrows, ⌘/Ctrl Z or ⇧ ⌘/Ctrl Z |
+| Apply shader edits | **Code → Apply all** or ⌘/Ctrl Enter |
 
-## Bring your own world
+Each world keeps its own edits and undo history while the tab is open. **Pick** lists modified parts, including hidden ones. A world supports up to 24 individually edited parts. Height scales from Y = 0. The camera flies freely, with no collision detection. Parts can intersect and terrain changes can leave structures above or below the ground.
 
-In **Worlds**, open a 2:1 equirectangular JPEG, PNG or WebP up to 8192 pixels wide and 40 MiB, subject to your GPU's texture limit. Optionally load an aligned 2:1 grayscale depth map with white nearby and black far away. Local files stay in your browser. You can paint, style and export without depth.
+## Export
 
-Edits stay in memory while the tab is open. **Export** offers:
+- **3D viewer · HTML** embeds the selected world, renderer and flight controls in a single file. It opens offline in a WebGL 2 browser and contains no picture of the scene.
+- **Save project · JSON** stores the active world's applied shader code, parameters, part edits, camera and animation state. Reopen it in **Export → Open project**. Draft code and undo history stay in the tab. Only open projects and run shaders you trust.
+- **Current view · PNG** renders the viewport without controls or selection highlights.
+- **360° panorama · PNG** renders six overlapping perspectives at the current camera position and time. The result is a 2048 × 1024 equirectangular image with a level horizon and your heading at the center. Screen-space effects can vary across face boundaries.
 
-- **Interactive HTML** embeds the selected shader, imagery, paint and settings in an offline viewer. Animation restarts on opening.
-- **360° panorama · PNG** renders the whole sphere from the center at up to 4096 × 2048. **Current view · PNG** captures the viewport without the interface. Both respect Source mode.
-- **Fragment shader · GLSL** downloads the assembled shader. It needs the renderer's textures and uniforms.
-- **Save project · JSON** saves this world, applied code for every style, camera, settings and brush mask. Custom imagery is embedded. Bundled worlds are referenced by ID. Reopen in **Export → Open project**. Draft code and undo history are excluded. Only run shader code or open projects you trust.
+## How the worlds are built
 
-## How it works
+The scene renderer loads **no image textures, depth maps, mesh files or splats**. The CPU submits an index grid and instance counts. A vertex shader computes each surface from the grid coordinates, instance ID, controls, seed and time. Moving around a structure reveals the geometry generated on its other side.
 
-The panorama supplies the scene's color and detail. WebGL 2 projects each view ray onto the sphere and uses estimated inverse depth for a small camera offset, relief lighting and distance haze. The brush uses the same ray calculation and stores glow, mist and style coverage in the RGB channels of a 1024 × 512 spherical mask. A stroke can cross the longitude seam.
+Five GLSL sections are live-editable. Changes compile together. A failed compilation keeps the last working scene.
 
-This is a single-view reconstruction. The buildings and terrain are part of the texture. Depth is relative, reflections can confuse it, and large offsets can stretch silhouettes. There is no geometry behind occluders or free walking.
+| Section | Responsibility |
+|---|---|
+| Geometry | `model(g, i, uv, data)` returns a world-space position and writes three interpolated values. |
+| Material | `shade(g, i, uv, data, p, n, v, shadow)` computes surface color, lighting and atmosphere. |
+| Sky | `sky(d)` computes the background for a unit view ray. |
+| Shared | Helpers shared by geometry, material and sky. |
+| Finish | `finish(c, e, uv)` maps the lit frame and its local edge strength to a look. |
 
-### Edit a shader
+**Code → Draw groups & parameters** lists each grid size, instance count and slider index. Use `uP[0]` through `uP[7]`, `uSeed`, `uTime`, `uFog`, `uSun` and `uEye`. The Y axis points up. The same geometry runs in the shadow, planar reflection, picking and main passes. Some effects use approximations, including the desert orb's reflection and underwater light.
 
-Paste this into **Code** to reveal the depth estimate through the style brush. The first Tune slider controls the transition.
+- [World and part definitions](proc/worlds.js) · [WebGL renderer](proc/renderer.js) · [GLSL pipeline](proc/shaders.js)
+- [Finishes](proc/finish.js) · [Editor](proc/editor.js) · [Flight controls](proc/flight.js)
+- [Standalone export](proc/export.js) · [Panorama export](proc/panorama.js)
 
-```glsl
-vec3 style(vec3 color, vec3 dir, float nearDepth) {
-    vec3 ink = vec3(0.04, 0.08, 0.25);
-    vec3 light = vec3(1.0, 0.82, 0.44);
-    return mix(ink, light, smoothstep(uDetail - 0.2, uDetail + 0.2, nearDepth));
-}
-```
+### From panoramic studies to procedural scenes
 
-Color is sRGB. Direction is a unit vector with +Y up and +Z at the panorama center. Use `sampleColor(dir)`, `sampleDepth(dir)`, `uDetail` (0–1), `uTime` (seconds) and `uWorld` (0–3, or 4 for local images). For effects that stay fixed as you look around, use direction instead of screen coordinates.
+[Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro) generated the four [reference illustrations](assets/recipes.json). The worlds are hand-coded interpretations of those studies. Shapes, materials and unseen sides were authored for each scene. There is no automatic image-to-geometry conversion or model call at runtime.
 
-- [Presets and particles](src/styles.js) · [Living shader](src/living.js)
-- [Projection, lighting and brush GLSL](src/base.js) · [WebGL renderer](src/engine.js)
-- [World settings](src/worlds.js) · [Editor](src/main.js) · [Standalone viewer](src/export.js)
+The style gallery uses small previews rendered from these scenes. The older [panorama painting editor](https://gokayfem.github.io/panorama-shader-editor/panorama.html) uses the image and depth assets separately. [Its documentation](PANORAMA.md) covers opening older projects. The editing controls take inspiration from [Castle Editor](https://github.com/gokayfem/castle-editor).
 
-### Artwork and depth
+## Run and test
 
-The four 4096 × 2048 panoramas were generated with [Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro). [Recipes](assets/recipes.json) include the prompts, seeds, model inputs and original JPEG links. The editor serves local WebP copies. [Depth Anything V2 Small](tools/depth.md) produced the relative depth maps offline. Generation is separate from the editor. No API key or paid model call is needed to use it.
+Serve the repository with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). No build step, API keys or runtime packages are needed.
 
-The style gallery and direct editing controls take inspiration from [Castle Editor](https://github.com/gokayfem/castle-editor).
-
-## Run locally
-
-Serve the project root with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000) in a WebGL 2 browser. No build step or runtime package dependencies.
-
-To run the renderer tests with Node.js 24:
+With Node.js 24:
 
 ```sh
 npm ci
@@ -88,4 +84,4 @@ npx playwright install --only-shell chromium
 npm test
 ```
 
-Alternatively, set `CHROME_PATH` to a Chrome executable. GitHub Actions runs the tests on pushes and pull requests. GitHub Pages serves the main branch directly.
+[Procedural tests](tests/procedural.test.js) block images, allow only local JavaScript modules, render all four worlds and check camera movement, geometry edits, style changes, picking and shader error recovery. [Legacy tests](tests/renderer.test.js) cover the separate panorama editor. Set `CHROME_PATH` to use a local Chrome executable.

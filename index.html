@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16191e">
-<title>Atelier 360° · Panorama shader editor</title>
-<meta name="description" content="Paint light and atmosphere in four panoramic worlds. Switch between eight looks, edit the GLSL and export a self-contained world.">
-<link rel="icon" href="./globe.svg">
+<title>Atelier 3D · Procedural world editor</title>
+<meta name="description" content="Fly through four procedural worlds. Reshape the geometry, edit live shaders and export a standalone 3D scene.">
 <link rel="stylesheet" href="./src/editor.css">
+<link rel="stylesheet" href="./proc/world.css">
+<link rel="icon" href="data:,">
 </head>
 <body>
-<canvas id="view" aria-label="World viewport. Drag to look around. Arrow keys rotate, plus and minus zoom."></canvas>
+<canvas id="view" aria-label="World viewport. Drag to look around. Use WASD or arrow keys to fly and click a part to edit."></canvas>
 <div id="cursor" hidden></div>
 <main id="hud">
 <header>
-<button id="brand" title="About and controls"><img src="./globe.svg" alt="">Atelier <i>360°</i></button>
+<button id="brand" title="About and controls"><svg width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" stroke="#ffe099" stroke-width="1.55">
+<g transform="rotate(31 20 20)"><circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="7.5" ry="16"/><ellipse cx="20" cy="20" rx="16" ry="6"/></g><circle cx="31" cy="8" r="2.4" fill="#fff"/>
+</svg>
+Atelier <i>3D</i></button>
 <div id="bearing" aria-hidden="true"></div>
 <div class="actions">
 <div class="glass group"><button id="undo" data-icon="undo" aria-label="Undo" title="Undo (⌘/Ctrl Z)"></button><button id="redo" data-icon="redo" aria-label="Redo" title="Redo (⇧ ⌘/Ctrl Z)"></button></div>
@@ -24,15 +28,16 @@
 </header>
 <nav class="glass" aria-label="Tools" id="rail"></nav>
 <section class="glass" id="panel" hidden></section>
+<div id="pad" class="glass" aria-label="Flight controls"></div>
 <div id="bottom">
 <div id="caption">
 <button id="world-title" title="Choose world"></button>
 <div class="glass group"><button id="prev" data-icon="prev" title="Previous world" aria-label="Previous world"></button><button id="next" data-icon="next" title="Next world" aria-label="Next world"></button></div>
 </div>
 <div class="glass group" id="playback">
-<button id="tour" data-icon="play" title="Auto rotate (Space)" aria-label="Auto rotate"></button>
-<button id="home" data-icon="center" title="Reset view (0)" aria-label="Reset view"></button>
-<button id="compare" data-icon="compare" title="Toggle source panorama (B)">Source</button>
+<button id="pause" data-icon="pause" title="Play or pause animation (Space)" aria-label="Play or pause"></button>
+<button id="home" data-icon="center" title="Return to initial view (0)" aria-label="Home view"></button>
+<button id="angle" data-icon="look" title="Cycle viewpoints (V)">View</button>
 </div>
 <div id="looks" class="glass" aria-label="Shader styles"></div>
 </div>
@@ -40,9 +45,7 @@
 <button id="show" class="glass" data-icon="shrink" title="Show controls (H)" aria-label="Show controls" hidden></button>
 <div id="toast" role="status" hidden></div>
 <div id="loading" role="status">Opening world…</div>
-<input hidden id="upload" type="file" accept=".jpg,.jpeg,.png,.webp">
-<input hidden id="depth-upload" type="file" accept=".jpg,.jpeg,.png,.webp">
 <input hidden id="import" type="file" accept=".json">
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./proc/editor.js"></script>
 </body>
 </html>
