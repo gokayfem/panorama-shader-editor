@@ -2,7 +2,7 @@ export default {
  id:'reef', name:'Porcelain Sea',
  camera:[0,2.4,-10,0,8,59],
  views:[[-5,3,-1,38,9,66],[12,7,-5,-43,-17,65]],
- sun:[-.6,.91,-.58], shadow:32, water:false,
+ sun:[-.56,.87,.42], shadow:32, water:false,
  params:[
   ['Nautilus size',.55,1.25,1,.01],['Vault height',.72,1.34,1,.01],
   ['Coral growth',.25,1.65,1,.01],['Fish size',0,1.6,1,.01],
@@ -10,13 +10,13 @@ export default {
  ],
  groups:[
   [0,180,180,1,1], // sand
-  [1,320,40,3],[2,120,20,23], // ammonites
-  [3,96,36,9], // arches
-  [4,7,5,87*31], // five generations of coral
-  [5,11,7,930], // pebbles
+  [1,224,40,3],[2,104,18,23], // ammonites
+  [3,68,32,9], // arches
+  [4,5,6,87*31], // five generations of coral
+  [5,6,9,930], // pebbles
   [6,16,8,228,1], // fish
-  [7,28,6,415], // ruffled cup corals
-  [8,6,5,850,1], // plankton
+  [7,28,3,415], // ruffled cup corals
+  [8,2,4,850,1], // plankton
  ],
  common:`
 float rnd(int k) { return hash(float(k)+931.*uSeed); }
@@ -152,34 +152,53 @@ vec3 model(int g,int i,vec2 uv,out vec3 data) {
 }
 `,
  sky:`
+
 vec3 waterColor(vec3 d) {
-    return mix(vec3(.025,.245,.385), vec3(.03,.74,.80), smoothstep(-.19,.63,d.y));
+    float glow=pow(max(0.,dot(uSun,d)),4.);
+    return mix(vec3(.014,.144,.246),vec3(.014,.49,.6),smoothstep(-.32,.5,d.y))
+         + glow*vec3(.14,.4,.36);
 }
 float ripples(vec2 p) {
-    p+=.43*sin(p.yx*1.7+.42*uTime);
-    float a=noise(p+.115*uTime)+noise(1.6*p-.12*uTime);
-    return pow(max(0.,1.-abs(a-1.)),17.);
+    float t=.17*uTime;
+    float a=grain3(vec3(p,t));
+    float b=grain3(vec3(p*1.91+a,t+9.));
+    float focus=abs(a+.54*b-.76);
+    return .77*exp2(-730.*focus*focus)+.23*exp2(-83.*focus*focus);
 }
-// Shafts refracted through the surface. Integrate light at four depths.
+// Integrate thin layers of scattering parallel to the sun vector.
+// Intersection in world space makes the shafts converge in perspective.
 vec3 shafts(vec3 d,float dist) {
+    vec2 slope=uSun.xz/uSun.y;
+    vec2 origin=uEye.xz-uEye.y*slope;
+    vec2 ray=d.xz-d.y*slope;
     float beam=0.;
-    for(int j=1;j<=4;j++){
-        float t=float(j)*4.7;
-        vec3 p=uEye+d*t;
-        vec2 q=p.xz-p.y*uSun.xz/uSun.y;
-        beam+=pow(noise(q*.33+.034*uTime),5.)*smoothstep(t-4.,t,dist);
+    for(int j=0;j<4;j++){
+        vec2 axis=j%2==0?vec2(.24,1.):vec2(1.,-.21);
+        float plane=j<2?-4.:6.;
+        float speed=dot(ray,axis);
+        if(abs(speed)<.025) continue;
+        float t=(plane-dot(origin,axis))/speed;
+        float y=uEye.y+t*d.y;
+        if(t<0. || t>dist || y>20.) continue;
+        float x=dot(origin+t*ray,vec2(-axis.y,axis.x));
+        float broad=noise(vec2(.48*x,float(j)+.07*uTime));
+        float streak=noise(vec2(2.7*x,.11*uTime));
+        float weight=smoothstep(0.,3.,min(t,dist-t))*smoothstep(.03,.31,abs(speed));
+        weight*=smoothstep(-3.,12.,y)*(1.-smoothstep(14.,20.,y))*exp(-t*.037);
+        beam+=weight*broad*broad*(.36+.64*streak);
     }
-    return vec3(.095,.19,.16)*beam;
+    return vec3(.46,.74,.71)*beam*(.56+.77*max(0.,dot(d,uSun)))*uFog;
 }
 vec3 sky(vec3 d) {
     vec2 p=uEye.xz+d.xz*max(2.,19.-uEye.y)/max(.11,d.y);
-    float swell=fbm(.31*p+.06*uTime);
-    float wave=ripples(.54*p);
-    float window=smoothstep(.54,.72,d.y+.53*(swell-.5));
-    vec3 ceiling=mix(vec3(.01,.23,.37),vec3(.08,.92,.97),swell);
-    ceiling+=window*vec3(.49,.42,.31)+wave*.55;
-    ceiling+=pow(max(0.,dot(d,uSun)),14.)*vec3(1.7,1.25,.86);
-    return mix(waterColor(d),ceiling,smoothstep(.14,.48,d.y))+shafts(d,40.);
+    vec3 q=vec3(.36*p,.105*uTime);
+    float swell=grain3(q)+.39*grain3(q*2.26)+.18*grain3(q*5.1)-.785;
+    float window=smoothstep(.61,.73,d.y+.39*swell);
+    float facing=max(0.,dot(d,uSun));
+    vec3 ceiling=waterColor(d)*(.94+swell*.84);
+    ceiling+=window*vec3(.37,.52,.49)+ripples(p*.82)*.12;
+    ceiling+=vec3(1.2,1.,.77)*pow(facing,11.)*(.69+window*1.3);
+    return mix(waterColor(d),ceiling,smoothstep(.22,.62,d.y))+shafts(d,60.);
 }
 `,
  fragment:`
@@ -212,9 +231,10 @@ vec3 shade(int g,int i,vec2 uv,vec3 data,vec3 p,vec3 n,vec3 v,float shadow) {
     }
     if(g==0) {
         float furrow=sin(23.*p.z+6.*sin(p.x)+5.*noise(p.xz));
-        base=vec3(.96,.89,.72)*(.77+.17*noise(p.xz*120.)+.07*furrow);
+        base=vec3(.94,.84,.67)*(.78+.2*grain3(p*93.)+.07*grain3(p*2.1));
+        n=normalize(n+vec3(.03,0.,.17)*furrow);
     } else if(g<=2) {
-        float phase=u*133.+.75*cos(TAU*t);
+        float phase=u*116.+.16*sin(u*132.)+.75*cos(TAU*t);
         float groove=abs(fract(phase)-.5);
         float fade=1.-smoothstep(.19,.55,fwidth(phase));
         base=mix(milk,ink,fade*inside(groove-.12));
@@ -222,7 +242,7 @@ vec3 shade(int g,int i,vec2 uv,vec3 data,vec3 p,vec3 n,vec3 v,float shadow) {
         // Emboss radial flutes with an analytic tangent.
         vec3 axis=dFdx(p)*dFdy(t)-dFdy(p)*dFdx(t);
         axis*=sign(dFdx(u)*dFdy(t)-dFdy(u)*dFdx(t));
-        n=normalize(n+.59*fade*sin(TAU*phase)*axis/max(1.e-12,length(axis)));
+        n=normalize(n+.47*fade*sin(TAU*phase)*axis/max(1.e-12,length(axis)));
         float band=abs(t-.5);
         vec3 filigree=glaze(uv*vec2(85.,10.)*uP[4]);
         base=mix(base,filigree,inside(.385-band));
@@ -250,17 +270,38 @@ vec3 shade(int g,int i,vec2 uv,vec3 data,vec3 p,vec3 n,vec3 v,float shadow) {
         base=mix(base,gold,inside(.956-t));
     }
     float dist=length(uEye-p);
+
+    float fleck=grain3(25.*p)-.5;
+    n=normalize(n+vec3(.052,-.027,.043)*fleck);
+    base*=.95+.11*grain3(p*4.)+.095*fleck;
+    vec2 column=p.xz-uSun.xz*p.y/uSun.y;
+    float pool=grain3(vec3(column*.23,.051*uTime));
+    float lace=ripples(column*1.33)*uP[5];
+    float sunlit=shadow*(.35+.57*pool+.48*lace)*(.79+.24*smoothstep(0.,8.,p.y));
+    if(g!=0) ao*=mix(.39,1.,smoothstep(-.2,1.2,p.y));
     float lambert=max(0.,dot(n,uSun));
-    float shine=pow(max(0.,dot(n,normalize(v+uSun))),65.);
-    float lace=ripples((p.xz-uSun.xz*p.y)*1.52)*uP[5];
-    if(g!=0) ao*=mix(.61,1.,smoothstep(-.2,.97,p.y));
-    vec3 ambient=vec3(.33,.49,.61)+.15*n.y;
-    vec3 light=ambient+shadow*(.13+lambert)*(.58+.68*lace)*vec3(1.,.92,.74);
+    // Broad underwater skylight and warm bounce from the sand.
+    vec3 light=mix(vec3(.26,.29,.33),vec3(.39,.63,.75),.5+.5*n.y);
+    light+=sunlit*(.09+lambert)*vec3(1.,.99,.83);
+    // A pool of refracted light enters through the channel between vaults.
+    vec3 key=normalize(vec3(-.68,.5,-.43));
+    float channel=.19+.44*exp(-.11*pow(abs(p.x+.77*p.y-1.),2.));
+    light+=channel*(.55+.48*lace)*max(0.,dot(n,key))*vec3(.95,.97,.93);
     vec3 color=base*light*ao;
-    if(g!=0) color+=shadow*shine+pow(1.-abs(dot(n,v)),4.)*vec3(.18,.31,.37);
-    if(g==6) color+=base*.44;
+    if(g!=0){
+        vec3 ray=reflect(-v,n);
+        float rim=pow(1.-abs(dot(n,v)),3.);
+        float sun=max(0.,dot(ray,uSun));
+        vec3 spec=vec3(1.,.96,.85)*shadow*(.26*pow(sun,9.)+1.6*pow(sun,111.));
+        spec+=vec3(.45,.85,.94)*smoothstep(.23,.91,ray.y)*(.12+.46*rim);
+        // Glazed enamel reflects the bright ceiling. Thin edges transmit light.
+        float glint=max(dot(ray,key),0.);
+        spec+=channel*(.39*pow(glint,10.)+.91*pow(glint,77.))*vec3(.79,.98,1.);
+        color+=spec*ao+base*rim*(.14+.54*sunlit);
+    }
+    if(g==6) color+=base*.43;
     if(g==8) color=vec3(.68,1.24,1.27);
-    float mist=1.-exp(-uFog*(.009*dist+.0011*dist*dist));
+    float mist=1.-exp(-uFog*(.014*dist+.00086*dist*dist));
     return mix(color,waterColor(-v),mist)+shafts(-v,dist);
 }
 `

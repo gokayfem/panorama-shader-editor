@@ -13,12 +13,12 @@ export default {
     ['Window light',.2,1.5,1,.01],
   ],
   groups:[
-    [0,48,13,250], // stacked bathhouse profiles
+    [0,32,13,250], // stacked bathhouse profiles
     [1,4,4,49], // island plinths
     [2,40,4,55], [3,4,5,374], // bridge decks, rails and posts
-    [4,48,4,46,1], [5,12,12,936,1], // wires and lanterns
+    [4,20,4,46,1], [5,12,12,936,1], // wires and lanterns
     [6,24,4,24], // boats
-    [7,180,14,2,1], // distant ridges
+    [7,768,2,2,1], // distant ridges
     [8,1,1,1,3],
     [9,16,40,1], [10,8,20,2], [11,4,10,196], [12,4,2,92],
 
@@ -137,7 +137,7 @@ vec3 model(int g,int i,vec2 uv,out vec3 data) {
     if(g==5){
         int k=i/16;
         vec3 center;
-        float scale=.26+.08*roll(i);
+        float scale=.21+.09*roll(i);
         if(k<46) {
             center=cable(k,(float(i%16)+.52)/16.);
             if(k<4)scale*=1.4;
@@ -158,7 +158,8 @@ vec3 model(int g,int i,vec2 uv,out vec3 data) {
         if(j==12){y=1.8;w=0.;}
         if(j==0){y=-1.65;w=.055;}
         float a=TAU*uv.x;
-        vec3 l=vec3(cos(a)*w,y-1.8,sin(a)*w);
+        float elong=1.+.36*roll(i+72);
+        vec3 l=vec3(cos(a)*w,(y-1.8)*elong,sin(a)*w);
         l.xy=rot(.06*sin(uTime*.85+float(i)))*l.xy;
         return center+l*scale*uP[3];
     }
@@ -175,7 +176,7 @@ vec3 model(int g,int i,vec2 uv,out vec3 data) {
     }
     if(g==7){
         vec2 a=vec2(cos(uv.x*TAU),sin(uv.x*TAU));
-        float h=pow(fbm(a*9.+float(i)*32.),2.)*65.;
+        float h=6.+pow(fbm(a*4.7+float(i)*32.),1.7)*38.+2.6*noise(a*111.);
         return lift(a*(93.+float(i)*38.+uv.y*26.),h*uv.y-2.);
     }
     if(g==9){
@@ -208,130 +209,231 @@ vec3 model(int g,int i,vec2 uv,out vec3 data) {
 }
 `,
   sky:`
+const vec3 moonDir=vec3(.257,.426,.868);
+// Steam over the two canals. Approximate a ray integral at the nearest
+// point in a vertical ellipsoid, clipped to the first opaque surface.
+float steam(vec3 d, float limit){
+    vec3 axis=vec3(.48,.128,.33), ray=d*axis;
+    float total=0.;
+    for(int j=0;j<2;j++){
+        vec3 center=j==0?vec3(-8.5,6.,4.):vec3(8.6,7.,10.);
+        vec3 delta=(uEye-center)*axis;
+        float t=clamp(-dot(delta,ray)/dot(ray,ray),0.,limit);
+        vec3 p=delta+t*ray;
+        if(dot(p,p)>3.)continue;
+        vec3 q=vec3(p.x*1.5+float(j)*9.,p.y*4.-.31*uTime,p.z);
+        float eddy=grain3(q)+.42*grain3(q*2.71)+.21*grain3(q*5.88);
+        p.x+=.66*sin(q.y)*grain3(q*.53);
+        float coverage=smoothstep(.38,1.13,eddy);
+        total+=exp(-1.67*dot(p,p))*coverage*smoothstep(0.,2.1,limit-t);
+    }
+    return min(.68,total*.63*uFog);
+}
+const vec3 vaporLight=vec3(.67,.54,.495);
 vec3 sky(vec3 d) {
-    float alt=max(d.y,0.);
-    vec3 skyColor=mix(vec3(.54,.28,.24),night,smoothstep(0.,.45,alt));
-    float moon=distance(d,normalize(vec3(.29,.48,1.)));
-    skyColor+=vec3(.09,.27,.27)*exp(-3.5*moon);
-    float cloud=fbm(d.xz*(4./(alt+.18))+vec2(.011*uTime,0));
-    float band=smoothstep(.54,.59,cloud)*(1.-smoothstep(.44,.85,alt));
-    skyColor=mix(skyColor,vec3(.14,.36,.40),band*.62);
-    skyColor+=brass*.13*exp(-180.*abs(cloud-.557));
-    vec2 p=d.xz/(1.1+alt)*180.;
-    float h=hash(dot(floor(p),vec2(431,1)));
-    skyColor+=vec3(1.,.89,.72)*step(.945,h)*(1.-smoothstep(0.,.18,length(fract(p)-.5)));
-    skyColor+=brass*(.9*exp(-15.*moon)+.32*exp(-900.*abs(moon-.083)));
-    return mix(skyColor,vec3(1.55,1.23,.71),1.-smoothstep(.065,.067,moon));
+    float h=max(d.y,0.);
+    float md=length(d-moonDir);
+    vec3 p=vec3(d.x*3.,d.z*4.,1.)/(h+.21);
+    p.x+=.006*uTime;
+    float mist=.56*grain3(p)+.26*grain3(p*2.53)+.13*grain3(p*6.72)+.05*grain3(p*19.);
+    float cl=smoothstep(.40,.68,mist);
+    vec3 blue=vec3(.011,.047,.099)+vec3(.26,.32,.42)*exp(-3.4*h);
+    float halo=exp(-7.*md);
+    blue+=vec3(.30,.42,.52)*halo;
+    vec2 q=d.xz/(1.1+h)*137.;
+    float id=hash(dot(floor(q),vec2(431,1)));
+    blue+=step(.96,id)*(1.-smoothstep(.015,.148,length(fract(q)-.5)))*.66;
+    vec3 cloud=vec3(.065,.141,.205)+vec3(.49,.50,.54)*halo*(1.5-cl);
+    blue=mix(blue,cloud,cl*.84);
+    blue=mix(blue,vec3(.33,.31,.37),exp(-17.*h));
+    float disc=1.-smoothstep(.033,.035,md);
+    float maria=grain3(d*97.)*.73+grain3(d*330.)*.27;
+    vec3 moonSky=mix(blue+vec3(.56,.50,.40)*exp(-26.*md),
+               vec3(1.52,1.44,1.21)*(.70+.38*maria-.17*cl),disc);
+    return mix(moonSky,vaporLight,steam(d,210.));
 }
 `,
   fragment:`
-// A periodic ink line with a subpixel fade for distant architecture.
 float stripe(float x,float w) {
     float aa=max(.001,fwidth(x));
     float line=1.-smoothstep(w-aa*.5,w+aa*.5,abs(fract(x+.5)-.5));
-    return mix(line,2.*w,smoothstep(.34,.85,aa));
+    return mix(line,2.*w,smoothstep(.29,.75,aa));
+}
+const vec3 cool=vec3(.70,.85,1.12);
+const vec3 warm=vec3(1.,.46,.155);
+
+float sheen(vec3 n,vec3 v,float exponent) {
+    return pow(max(0.,dot(reflect(-v,n),moonDir)),exponent);
+}
+float timber(vec3 p){
+    float broad=grain3(p*3.);
+    return .57+.39*broad+.34*grain3(p*vec3(39.,2.,39.)+broad*2.);
 }
 
-vec3 facade(int i,vec2 uv,vec3 size,float lit){
-    float side=floor(4.*uv.x);
+// Each bay is a recessed room. Paper transmits light from a randomized
+// point inside, but the mullions and bamboo blinds cast shadows.
+vec3 facade(int i,vec2 uv,vec3 size,vec3 p,vec3 n,vec3 v,float lit){
+    bool hero=i/5==24||i/5==49;
+    bool front=mod(floor(uv.x*4.),2.)<.5;
     float s=fract(uv.x*4.);
     float t=uv.y*13.;
-    float width=2.*(mod(side,2.)<.5?size.x:size.y);
+    float width=2.*(front?size.x:size.y);
     float x=s*width;
-    vec3 wood=mix(ink,scarlet*.58,.55)*lit;
-    if(t<3.)return t<1.86?wood:brass*.58;
-    if(t<4.){
-        float bays=2.*floor(width*.32)+1.;
-        float bay=s*bays, a=abs(fract(bay)-.5), b=t-3.;
-        float h=roll(i*137+int(floor(bay)+side*21.));
-        if(a>.43) return a>.485?ink:scarlet*lit*(1.25-a);
-        if(a>.405)return brass*.72;
-        if(b<.19) return mix(wood,ink,stripe(x*7.,.07));
-        if(b>.91) return mix(wood,brass,.7*stripe(bay*6.,.1));
-        if(b<.225 || b>.87 || abs(b-.71)<.018 || a>.38)return ink;
-        vec3 paper=mix(vec3(1.,.30,.06),vec3(1.,.84,.38),h);
-        paper*=uP[5]*(.78+.53*b+.23*h-.32*a);
-        if(h<.21 && i/5!=24 && i/5!=49)paper=jade*.66;
-        float grid=max(stripe(bay*8.,.046),stripe(b*10.,.04));
-        if(b>.73)grid=max(stripe(bay*12.+b*10.,.065),stripe(bay*12.-b*10.,.065));
-        if(h>.56 && b<.71){
-            float ring=length(vec2(a,(b-.47)*1.2));
-            grid=max(grid,1.-smoothstep(.012,.026,abs(ring-.225)));
-        } else grid=max(grid,stripe(bay+.5,.017));
-        return mix(paper,wood,grid*.89);
+    float fleck=grain3(p*27.);
+    vec3 bronze=vec3(.53,.31,.14)*(.57+.56*fleck)*lit;
+    if(t>=7.){
+        // Rounded glazed tiles and the occluded overlap between courses.
+        float tube=x*5.8;
+        float detail=1.-smoothstep(.15,.42,fwidth(tube));
+        vec3 axis=front?vec3(1,0,0):vec3(0,0,1);
+        vec3 normal=normalize(n+axis*.75*sin(TAU*tube)*detail);
+        float course=(t-7.)*3.+max(t-9.,0.)*size.y*2.;
+        float occ=(1.-.42*stripe(course,.059))*(1.-.26*stripe(tube,.11));
+        float age=.51+.52*grain3(p*2.8)+.27*fleck;
+        vec3 tile=vec3(.112,.196,.218)*lit*(.72+.53*max(0.,dot(normal,uSun)));
+        tile+=cool*(.45*sheen(normal,v,19.)+.085*pow(1.-abs(dot(normal,v)),3.));
+        tile*=age*occ;
+        tile+=warm*.14*exp(-4.*abs(t-9.));
+        tile+=vec3(.28,.61,.73)*.13*pow(1.-abs(dot(normal,v)),3.);
+        if(t>10.||min(s,1.-s)*width<.075)return tile*.46+bronze*.48;
+        return tile;
     }
-    if(t<6.)return mix(wood,vec3(.73,.29,.10),stripe(x*4.,.19))*(1.1-.23*(t-4.));
-    if(t<7.)return t<6.44?brass:ink;
-    if(t>10.)return t>11.55?brass*.77:ink;
-    float row=x*5.;
-    vec3 tile=jade*(.86+.23*cos(row*TAU)*(1.-smoothstep(.18,.65,fwidth(row))));
-    tile*=1.-.38*max(stripe(row,.11),stripe((t-7.)*4.,.065));
-    if(min(s,1.-s)*width<.095)tile=brass*.77;
-    return lit*tile;
+    float bays=2.*floor(width*.32)+1.;
+    float bay=s*bays, q=fract(bay), a=abs(q-.5), y=t-3.;
+    int cell=i*137+int(floor(bay)+floor(4.*uv.x)*21.);
+    float h=roll(cell), k=roll(cell+299);
+    float energy=hero?.65+.48*h:smoothstep(.23,.84,h);
+    float spill=uP[5]*(hero?.26:.13)+.22*energy*(1.-a);
+    vec3 beam=(vec3(.153,.081,.052)*lit+warm*spill*.52)*timber(p);
+    if(t<3.)return beam*.57+bronze*.22*step(1.86,t);
+    if(t>=6.)return t<6.24?bronze*.74:beam*.46;
+    if(t>=4.){
+        float joist=stripe(x*4.,.23);
+        float seam=1.-.49*stripe(t*3.,.072);
+        float bounce=.20+.22*exp(-23.*a*a);
+        return beam*(.40+.40*joist)*seam*(1.3-.34*y)+warm*spill*bounce*joist;
+    }
+    if(a>.414){
+        float roundness=sqrt(max(0.,1.-pow((.5-a)*11.5,2.)));
+        return mix(beam,vec3(.47,.068,.037)*lit,.48)*(.31+.94*roundness);
+    }
+    if(y<.15||y>.91)return beam*(.71-.36*stripe(x*6.,.058));
+    if(a>.393||abs(y-.15)<.021||abs(y-.91)<.021)return beam*.52;
+    // Room depth shifts the lamp behind the fixed lattice as the camera moves.
+    float sideView=front?v.x:v.z;
+    vec2 delta=vec2(q-.27-.48*k+sideView*.14,y-.22-.48*h+v.y*.11);
+    float lamp=1./(1.+14.*dot(delta,delta));
+    vec3 flame=mix(vec3(1.,.38,.097),vec3(1.,.74,.40),k);
+    vec3 paper=cool*(.063+.069*lit)+flame*energy*uP[5]*(.47+1.31*lamp);
+    paper*=.72+.26*grain3(p*4.)+.24*fleck;
+    paper*=.63+.37*smoothstep(0.,.07,min(.394-a,min(y-.16,.90-y)));
+    if(y>.95-.58*k*k)
+        paper*=.67-.30*stripe(y*74.,.17);
+    float lattice=max(stripe(bay*8.,.046),stripe(y*10.,.036));
+    if(hero&&y>.73)lattice=max(stripe(bay*12.+y*10.,.055),stripe(bay*12.-y*10.,.055));
+    if(hero&&k>.59&&y<.71){
+        float ring=length(vec2(a,(y-.44)*1.2));
+        lattice=max(lattice,1.-smoothstep(.009,.02,abs(ring-.22)));
+    } else lattice=max(lattice,stripe(bay+.5,.012));
+    return mix(paper,beam*.53,lattice*.94);
 }
 
 vec3 shade(int g,int i,vec2 uv,vec3 data,vec3 p,vec3 n,vec3 v,float shadow){
     float dist=length(uEye-p);
-    float lit=.65+.56*max(dot(n,uSun),0.)*shadow+.15*n.y;
-    vec3 c=ink;
-    if(g==0)c=facade(i,uv,data,lit);
+    float lit=.45+.61*max(dot(n,uSun),0.)*shadow+.20*n.y;
+    vec3 c=ink*.66;
+    if(g==0)c=facade(i,uv,data,p,n,v,lit);
     if(g==1){
         vec2 q=abs(n.y)>.6?p.xz:vec2(p.x+p.z,p.y);
         q*=vec2(1.,2.5);q.x+=.5*floor(q.y);
         float grout=max(stripe(q.x,.014),stripe(q.y,.03));
-        c=mix(vec3(.32,.22,.19)*(.78+.42*noise(floor(q))),ink,grout)*lit;
-        if(uv.y>.50 && uv.y<.75)c=brass*.53;
+        float grit=.49+.48*noise(floor(q))+.52*grain3(p*28.);
+        vec2 offset=abs(p.xz-vec2(i%7-3,i/7-3)*17.-vec2(0,8));
+        vec2 lamp=offset-(i==24?7.55:6.42);
+        float spill=.57/(1.+dot(lamp,lamp));
+        spill+=.22*exp(-abs(max(offset.x,offset.y)-5.))*uP[5];
+        c=vec3(.18,.185,.19)*lit+warm*spill;
+        c*=grit*(1.-.49*grout)*(.47+.53*smoothstep(.08,.74,p.y+.18*grain3(p*4.)));
+        c+=cool*.32*sheen(n,v,36.)*grain3(p*7.);
     }
-    if(g==2){
-        c=scarlet*lit;
-        if(i%5==0){
-            if(n.y>.6)c*=1.-.60*stripe(p.x*4.,.055);
-            else if(stripe(uv.y*8.,.08)>.4)c=brass*.79;
-        } else if(n.y>.55)c=ink*2.;
+    if(g==2||g==3){
+        bool deck=g==2&&i%5==0;
+        bool cap=g==3&&uv.y>.40;
+        float wood=timber(g==2?p.yxz:p);
+        c=(cap?brass*.64:vec3(.58,.099,.049))*lit*wood;
+        c+=warm*.09*wood + cool*(.28*sheen(n,v,17.)+.088*pow(1.-abs(dot(n,v)),4.));
+        if(deck&&n.y>.5)c*=.84-.42*stripe(p.x*4.,.037);
+        if(deck&&abs(n.y)<.5)c*=.62+.62*stripe(uv.y*8.,.046);
+        if(g==3)c*=.58+.42*smoothstep(0.,.09,uv.y);
     }
-    if(g==3)c=(uv.y>.39?brass:scarlet)*lit;
     if(g==5){
         float t=abs(uv.y-.5);
         float h=roll(i+122);
-        c=h<.22?vec3(1.65,1.05,.34):vec3(1.47,.22,.07);
-        c+=vec3(.38,.39,.09)*exp(-42.*t*t);
-        c*=1.-.59*stripe(uv.x*12.,.041)-.14*stripe(uv.y*31.,.13);
-        c*=1.-.85*t;
-        if(t>.313)c=t<.334?brass:ink;
-        if(uv.y<.083)c=brass;
+        float core=exp(-55.*t*t);
+        float side=dot(normalize(v.xz+1e-5),vec2(cos(uv.x*TAU),sin(uv.x*TAU)));
+        float bulb=core*max(0.,side);
+        vec3 dye=h<.19?vec3(1.,.59,.19):vec3(.87,.084,.023);
+        c=dye*(.32+1.02*core)+mix(vec3(.96,.58,.11),vec3(.75,.63,.42),h)*bulb*bulb*1.35;
+        c*=.75+.42*h+.19*grain3(p*47.);
+        c*=1.-.35*stripe(uv.x*12.,.039)-.16*stripe(uv.y*58.,.12);
+        if(t>.313)c=t<.337?brass*.52:ink*.54;
+        if(uv.y<.083)c=brass*.47;
     }
     if(g==6){
-        c=uv.y>.25&&uv.y<.5?brass:vec3(.36,.115,.05);
-        c*=lit*(1.-.58*stripe(uv.y<.75?uv.y*19.:p.z*6.,.06));
+        c=vec3(.22,.116,.073)*(lit+.29)*timber(p.xzy);
+        if(uv.y>.25&&uv.y<.5)c+=brass*.12;
+        c*=1.-.49*stripe(uv.y<.75?uv.y*19.:p.z*6.,.046);
+        c+=cool*.29*sheen(n,v,29.);
     }
-    if(g==9)c=brass*lit;
+    if(g==9)c=brass*(.63*lit+.49*sheen(n,v,11.));
     if(g==10){
         vec2 q=(uv-vec2(.5,.36))*vec2(1.,1.5*uP[0]/1.15);
         float a=length(q);
         float petals=.193+.035*cos(5.*atan(q.y,q.x));
         bool crest=abs(a-.32)<.024 || (a<petals && a>.048);
         bool trim=abs(abs(q.x)-.439)<.013 || abs(uv.y-.924)<.017;
-        c=(crest||trim?brass*1.48:scarlet)*(.48+lit*.63);
+        c=(crest||trim?brass:scarlet)*(.25+lit*.69)*(.77+.32*grain3(p*25.));
     }
     if(g==11){
-        c=mix(ink,jade,.36)*lit;
-        if(uv.y>.50 && uv.y<.60)c=mix(brass*1.73,ink,stripe(uv.x*4.,.095));
-        if(abs(uv.y-.40)<.018)c=brass*.75;
+        c=cool*.17*lit*(.62+.66*grain3(p*26.));
+        c+=warm*.28*exp(-12.*abs(uv.y-.55));
+        if(uv.y>.50 && uv.y<.60){
+            float center=sin(PI*fract(4.*uv.x))*sin(PI*fract(10.*uv.y));
+            c=mix(warm+brass*1.31*center,ink,stripe(uv.x*4.,.087));
+        }
     }
-    if(g==12)c=uv.y>.48?brass:ink;
-    if(g==7)c=vec3(.06,.17,.2)*lit;
+    if(g==12)c=uv.y>.48?brass*.52:ink;
+    if(g==7)c=vec3(.055,.089,.144)*(.67+lit*.53);
     if(g==8){
-        vec2 q=p.xz;
-        float a=noise(q*vec2(.72,3.9)+uTime*.56);
-        float b=noise(q*vec2(1.5,8.3)-uTime*.64);
-        float wave=a*.74+b*.26;
-        vec2 warp=vec2(.014*(b-.5),.085*(wave-.5));
-        vec3 refl=reflection(p,warp*uP[4]/(1.+dist*.04));
-        c=vec3(.018,.135,.155)*(.54+.8*wave)+refl*(.85-.46*abs(v.y));
-        c+=vec3(.13,.39,.34)*smoothstep(.78,.9,wave)*uP[4];
+        vec3 q=vec3(p.x*2.,p.z*4.,uTime*.61);
+        vec2 slope=vec2(grain3(q+6.3),grain3(q))-.5;
+        slope+=.46*(vec2(grain3(q*2.73),grain3(q*3.17))-.5);
+        slope+=.27*(vec2(grain3(q*6.44),grain3(q*7.41))-.5);
+        slope*=uP[4]*.15;
+        vec3 water=normalize(vec3(slope.x,1.,slope.y));
+        vec2 f=normalize(v.xz+1e-5);
+        vec2 warp=vec2(dot(slope,vec2(f.y,-f.x))*.23,dot(slope,f)*.94);
+        vec3 reflected=reflection(p,warp/(1.+.026*dist));
+        float fresnel=pow(1.-clamp(dot(v,water),0.,1.),4.2);
+        c=vec3(.022,.055,.073)*(1.-fresnel)+reflected*sqrt(.22+.78*fresnel)*(1.+.28*smoothstep(.51,1.45,reflected.r));
     }
-    vec3 mist=mix(vec3(.38,.24,.25),vec3(.105,.21,.28),smoothstep(1.,23.,p.y));
-    return mix(c,mist,1.-exp(-uFog*pow(dist*.011,1.65)));
+    if(g<=3){
+        // Reflected pools from festoons on damp lacquer and wet flagstones.
+        float z=clamp(p.z,-27.,3.);
+        float side=p.x<0.?-1.:1.;
+        vec3 lamp=vec3(side*(z+28.)*.35,5.9+.01*(z+12.)*(z+12.),z);
+        vec3 toLight=lamp-p;
+        float intensity=min(1.,14./(6.+dot(toLight,toLight)));
+        vec3 halfDir=normalize(normalize(toLight)+v);
+        float varnish=pow(max(0.,dot(n,halfDir)),26.);
+        float litSide=max(0.,dot(normalize(toLight),n));
+        c+=vec3(1.,.34,.084)*intensity*(.26*litSide+varnish*1.15);
+    }
+    // Blue aerial perspective above the warm mist trapped at canal level.
+    float low=exp(-.18*max(p.y,0.));
+    vec3 mist=vec3(.125,.23,.307)+vec3(.52,.17,.046)*low;
+    c=mix(c,mist,1.-exp(-uFog*pow(dist*.012,1.62)*(1.+.47*low)));
+    return mix(c,vaporLight,steam(-v,dist));
 }
 `
 }

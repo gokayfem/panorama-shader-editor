@@ -8,6 +8,8 @@ Fly through four worlds built in GLSL. Click a structure to move it. Change the 
 
 **Try it in 30 seconds.** Open **Shape** and change **Sphere radius**. Press **V** to see it from the side. Select **Clay** to inspect the geometry, then click the rings and move the armillary across the lagoon. The shadows and reflection follow.
 
+[Compare the lighting and materials before and after](docs/comparison.jpg) · [Renderer changes and 1080p benchmark](docs/rendering.md)
+
 ## Explore
 
 ![The observatory, lantern city, porcelain reef and desert, rendered by the procedural engine](docs/worlds.jpg)

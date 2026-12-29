@@ -137,3 +137,57 @@ test('GPU picking follows the Orrery armillary through edits and a vertex compil
     assert.notEqual(result.hidden, result.id)
     assert.ok(result.restored)
 })
+
+test('cached reef geometry matches direct rendering through layout, shape and part edits', async () => {
+    const results = await page.evaluate(async () => {
+        const { worlds, defaults } = await import('/proc/worlds.js')
+        const scene = worlds.find(w => w.id === 'reef')
+        const canvas = document.querySelector('canvas')
+        const gl = canvas.getContext('webgl2')
+        const initial = defaults(scene)
+        const layout = { ...initial, seed: 37 }
+        const shape = { ...layout, params: [scene.params[0][1], ...layout.params.slice(1)] }
+        const move = { ...shape, edits: { 1000: [4, 1, 0, 1] } }
+        const states = { initial, layout, shape, move }
+        function frame(state) {
+            renderer.draw(state, 3)
+            const pixels = new Uint8Array(canvas.width * canvas.height * 4)
+            gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+            const error = gl.getError()
+            if (error !== gl.NO_ERROR) throw Error('WebGL error ' + error)
+            return pixels
+        }
+        function delta(a, b) {
+            let sum = 0
+            for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i])
+            return sum / a.length
+        }
+        renderer.load({ ...scene, staticGroups: [] })
+        const reference = Object.values(states).map(frame)
+        renderer.load(scene)
+        let captures = 0
+        const begin = gl.beginTransformFeedback
+        gl.beginTransformFeedback = mode => {
+            captures++
+            begin.call(gl, mode)
+        }
+        try {
+            return Object.entries(states).map(([name, state], i) => {
+                captures = 0
+                // Two stable draws enable caching. Test both the transition and the baked frame.
+                const first = delta(reference[i], frame(state))
+                const stable = delta(reference[i], frame(state))
+                const change = i ? delta(reference[i], reference[i - 1]) : null
+                return { name, first, stable, change, captures }
+            })
+        } finally {
+            gl.beginTransformFeedback = begin
+        }
+    })
+    for (const { name, first, stable, change, captures } of results) {
+        assert.ok(change === null || change > 0.05, name + ' edit had little visual effect')
+        assert.ok(first < 0.05 && stable < 0.05, name + ' mean byte differences: ' + [first, stable])
+        if (name === 'move') assert.equal(captures, 0, 'Part move should reuse geometry')
+        else assert.ok(captures > 0, name + ' did not capture geometry')
+    }
+})

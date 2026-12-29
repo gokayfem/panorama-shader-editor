@@ -6,6 +6,12 @@ const float PI=3.14159265359, TAU=6.28318530718;
 uniform float engClay;
 uniform float uTime,uFog,uSeed,uP[8];
 uniform vec3 uEye,uSun;
+// Periodic smooth value noise. Mip levels average unresolved material detail.
+uniform highp sampler3D engNoise;
+float grain3(vec3 p){
+    vec3 f=fract(p);
+    return texture(engNoise,(floor(p)+.5+f*f*(3.-2.*f))/32.).r;
+}
 uniform mat4 engVP,engLight,engMirror;
 uniform int engGroup,engPass;
 mat2 rot(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
@@ -45,6 +51,10 @@ void main(){
 
 const modelVS=`
 uniform ivec2 engGrid;
+#ifdef ENG_CACHED
+layout(location=0) in vec3 engCachedPos;
+layout(location=1) in vec3 engCachedData;
+#endif
 out vec2 engUV;
 out vec3 engPos,engData;
 flat out int engID,engPart;
@@ -52,9 +62,18 @@ uniform int engEditCount,engEditIDs[24];
 uniform vec4 engEdits[24];
 void main(){
     int stride=engGrid.x+1;
+#ifdef ENG_CACHED
+    int count=stride*(engGrid.y+1);
+    int local=gl_VertexID%count;
+    engUV=vec2(local%stride,local/stride)/vec2(engGrid);
+    engID=gl_VertexID/count;
+    engPos=engCachedPos;
+    engData=engCachedData;
+#else
     engUV=vec2(gl_VertexID%stride,gl_VertexID/stride)/vec2(engGrid);
     engID=gl_InstanceID;
     engPos=model(engGroup,engID,engUV,engData);
+#endif
     engPart=part(engGroup,engID);
     if(engEditCount>0 && engPart>0){
         for(int j=0;j<engEditCount;j++){
@@ -126,7 +145,8 @@ void main(){
     c=mix(c,clay,engClay);
     if(engSelected>0 && engPart==engSelected)
         c=mix(c,vec3(1.48,1.01,.28),.20+.24*pow(1.-clamp(dot(n,v),0.,1.),3.));
-    engPixel=vec4(.5*c,1.);
+    // Spare color channel carries logarithmic view depth for contact shading.
+    engPixel=vec4(.5*c, clamp(log2(2.+1./gl_FragCoord.w)*.125,0.,1.));
 }`
 
 const section=(id,code)=>'\n#line 1 '+id+'\n'+code+'\n'
@@ -145,13 +165,61 @@ export function sources(scene){
 export const extract=head+`
 uniform sampler2D engScene;
 in vec2 engUV;
-out vec4 engPixel;
+layout(location=0) out vec4 engPixel;
+layout(location=1) out float scattering;
+uniform mat3 engRay;
+uniform int engMedium;
+uniform highp sampler2DShadow engShadow;
+
+float sunlight(float depth){
+    if(engMedium==0 || uFog<=0. || engClay>=1.)return 0.;
+    vec3 ray=engRay*vec3(2.*engUV-1.,1.);
+    float len=length(ray);
+    ray/=len;
+    // A forward lobe in dusty air, a wider one for the submarine garden.
+    bool reef=engMedium==2;
+    float mu=dot(ray,uSun);
+    float phase=reef?.21+.5*max(0.,mu):.055/(1.064-mu);
+    float radius=reef?18.:43.;
+    float dist=min(radius,(exp2(8.*depth)-2.)*len);
+    vec3 p0=(engLight*vec4(uEye,1.)).xyz*.5+.5;
+    vec3 stepSize=(engLight*vec4(ray,0.)).xyz*(dist/24.);
+    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+    vec3 p=p0+stepSize*jitter;
+    float sum=0.;
+    // Integrate sun visibility with 12 staggered probes per quarter-res pixel.
+    for(int j=0;j<12;j++){
+        float fade=smoothstep(.40,.49,max(abs(p.x-.5),abs(p.y-.5)));
+        sum+=mix(texture(engShadow,p),1.,fade);
+        p+=stepSize;
+    }
+    return (1.-engClay)*uFog*phase*(sum/12.)*min(1.,dist/radius);
+}
 void main(){
     vec2 px=1./vec2(textureSize(engScene,0));
     vec3 sum=vec3(0);
+    float z=0.;
     for(int i=0;i<4;i++){
-        vec3 c=texture(engScene,engUV+px*vec2(2*(i%2)-1,2*(i/2)-1)).rgb*2.;
+        vec4 tap=texture(engScene,engUV+px*vec2(2*(i%2)-1,2*(i/2)-1));
+        vec3 c=tap.rgb*2.;
+        z+=tap.a*.25;
         sum+=c*smoothstep(.82,1.3,max(max(c.r,c.g),c.b));
     }
-    engPixel=vec4(sum*.125,1.);
+    scattering=sunlight(z);
+    // Paired horizon estimates cancel slopes. Taper large depth jumps to
+    // avoid dark fringes around foreground silhouettes. Share the bloom pass.
+    float occlusion=0.;
+    if(z<.82){
+        vec2 axis=vec2(.91,.414);
+        float radius=clamp(.17*exp2(-8.*z),.005,.035);
+        for(int i=0;i<6;i++){
+            vec2 delta=px/px.y*axis*radius*(1.+float(i%2)*1.77);
+            vec2 dz=z-vec2(texture(engScene,engUV+delta).a,texture(engScene,engUV-delta).a);
+            vec2 h=dz*inversesqrt(dz*dz+.000025);
+            h*=1.-smoothstep(.015,.038,dz);
+            occlusion+=max(0.,h.x+h.y-.24);
+            axis=mat2(.866,.5,-.5,.866)*axis;
+        }
+    }
+    engPixel=vec4(sum*.125,1.-min(.32,.058*occlusion));
 }`

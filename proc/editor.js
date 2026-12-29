@@ -1,3 +1,4 @@
+import {legacy} from './legacy.js'
 import {worlds,defaults,partName} from './worlds.js'
 import {looks} from './finish.js'
 import {flight} from './flight.js'
@@ -228,6 +229,7 @@ const tools={
    error.role='status'
    function apply(){
      const next={...active.scene,...active.draft}
+     setCachePolicy(next,world)
      try{
        renderer.load(next)
        record()
@@ -348,7 +350,7 @@ async function save(kind){
     if(kind==='html')blob=await exportViewer(scene,{...s,speed:paused?0:s.speed},time)
     if(kind==='json'){
       const code=Object.fromEntries(Object.keys(stages).map(k=>[k,scene[k]]))
-      const data={format:'atelier3d-v1',world:scene.id,state:s,code,time,paused}
+      const data={format:'atelier3d-v1',revision:scene.revision??2,world:scene.id,state:s,code,time,paused}
       blob=new Blob([JSON.stringify(data)],{type:'application/json'})
     }
     if(kind==='png'){
@@ -370,16 +372,23 @@ async function save(kind){
   }catch(e){toast(e.message)}
 }
 
+function setCachePolicy(scene,i){
+  const base=worlds[i]
+  // User geometry may depend on the camera or animate any group.
+  scene.staticGroups=scene.vertex===base.vertex && scene.common===base.common ? base.staticGroups : []
+}
 function loadProject(data){
   const i=worlds.findIndex(w=>w.id===data?.world)
   function check(ok){if(!ok)throw Error('Invalid Atelier 3D project')}
   function number(v,min,max){check(Number.isFinite(v)&&v>=min&&v<=max);return v}
   check(i>=0&&data.format==='atelier3d-v1')
   const scene={...worlds[i]},s=defaults(scene),v=data.state
+  if((data.revision??1)===1)Object.assign(scene,legacy[scene.id],{revision:1})
   for(const k of Object.keys(stages)){
     check(typeof data.code[k]==='string'&&data.code[k].length<=250000)
     scene[k]=data.code[k]
   }
+  setCachePolicy(scene,i)
   s.params=scene.params.map(([,min,max],j)=>number(v.params[j],min,max))
   for(const [k,,min,max] of settings)s[k]=number(v[k],min,max)
   s.seed=number(v.seed,0,999)

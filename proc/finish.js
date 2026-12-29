@@ -42,7 +42,8 @@ vec3 finish(vec3 c, float e, vec2 uv){
 }`
 export function composite(code=finish){
     return head+`
-uniform sampler2D engScene,engGlow;
+uniform sampler2D engScene,engGlow,engAir;
+uniform int engMedium;
 uniform int engStyle;
 uniform float engMix,engExposure,engBloom;
 in vec2 engUV;
@@ -57,15 +58,26 @@ void main(){
     vec3 halo=textureLod(engGlow,uv,1.1).rgb*.68
              +textureLod(engGlow,uv,2.6).rgb*.66
              +textureLod(engGlow,uv,4.3).rgb*.66;
-    c=(c+engBloom*halo)*exp2(engExposure*.455);
-    c=min(c,vec3(.85))+.15*(1.-exp(-max(vec3(0),c-.85)*6.67));
+    float ao=textureLod(engGlow,uv,.45).a;
+    vec3 sunTint=engMedium==2?vec3(.105,.207,.24):vec3(.353,.176,.074);
+    vec3 air=engMedium==0?vec3(0.):sunTint*textureLod(engAir,uv,.88).r;
+    c=(c*ao+air+engBloom*halo)*exp2(engExposure*.455);
+    // Gentle shoulder for specular highlights. Keep detail below white.
+    float lum=dot(c,vec3(.22,.70,.08));
+    c*=mix(.79,1.04,smoothstep(.015,.58,lum));
+    c=max(vec3(0.),c);
+    vec3 high=max(c-.78,0.);
+    c=min(c,vec3(.78))+.24*high/(high+.24);
     vec2 px=.9/vec2(textureSize(engScene,0));
+    float e=0.;
+    if (${code===finish?'engStyle>=1 && engStyle<=3':'true'}) {
     vec3 dx=engColor(uv+vec2(px.x,0))-engColor(uv-vec2(px.x,0));
     vec3 dy=engColor(uv+vec2(0,px.y))-engColor(uv-vec2(0,px.y));
-    float e=sqrt(dot(dx,dx)+dot(dy,dy))*.57;
+    e=sqrt(dot(dx,dx)+dot(dy,dy))*.57;
+    }
     c=mix(c,finish(c,e,uv),engMix);
 #ifndef PANORAMA
-    c*=1.04-.25*dot(uv-.5,uv-.5);
+    c*=1.035-.31*dot(uv-.5,uv-.5);
 #endif
     engPixel=vec4(c+.009*(engHash(gl_FragCoord.xy)-.5),1.);
 }`

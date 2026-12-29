@@ -11,6 +11,7 @@ const parts={
     if(g<=4)return 1000;
     if(g<=8)return 2000+(g<7?i/8:g==7?i:i%8);
     if(g==11||g==12)return 3000+(g==11?i/25:i/60);
+    if(g==14)return 3000+((i/30)*8)/25;
     if(g==13)return 4000+i/10;`],
   ember:[['Bathhouse','Bridge','Lantern string','Boat','Sky lanterns'],`
     if(g==0)return 1000+(i/5==49?24:i/5);
@@ -27,14 +28,18 @@ const parts={
     if(g==5)return 4000+i/7;
     if(g==6)return 5000+i/26;
     if(g==7)return 6000+i/5;`],
-  dune:[['Ring','Spire','Palm','Outcrop'],`
+  dune:[['Ring','Spire','Palm','Outcrop','Grass tuft'],`
     if(g==2||g==3)return 1000+i;
     if(g==4||g==5)return 2000+(g==5?0:i);
     if(g==6)return 4000+i;
+    if(g==9&&i>=12672)return 5000+(i-12672)/32;
     if(g>=7)return 3000+(g==7?i:g==8?i/12:i/528);`]
 }
+// All other grid positions depend only on parameters and seed.
+const moving={tide:[0,2,13],ember:[5,6,10],reef:[6,8],dune:[3,8,9]}
 export const worlds=[tide,ember,reef,dune].map(w=>({
-  ...w,finish,parts:'int part(int g,int i){'+parts[w.id][1]+'\nreturn 0;\n}'
+  ...w,staticGroups:w.groups.map(g=>g[0]).filter(id=>!moving[w.id].includes(id)),
+  finish,parts:'int part(int g,int i){'+parts[w.id][1]+'\nreturn 0;\n}'
 }))
 export function partName(world,id){
   return parts[world.id][0][Math.floor(id/1000)-1]+' '+(id%1000+1)

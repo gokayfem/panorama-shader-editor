@@ -6,10 +6,36 @@ export function createRenderer(canvas){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false})
   if(!gl)throw Error('WebGL 2 is unavailable. Enable graphics acceleration or try another browser.')
   const T=gl.TEXTURE_2D,F=gl.FRAMEBUFFER,R=gl.RENDERBUFFER
-  const buffers=new Map()
+  const buffers=new Map(), baked=new Map()
+  let mirrorFrame,staticIDs,staticShadows,shapeKey,bakedKey,layoutKey
+  function clearGeometry(){
+    for(const {vao,buffer} of baked.values()){
+      gl.deleteVertexArray(vao)
+      gl.deleteBuffer(buffer)
+    }
+    for(const buffer of buffers.values())gl.deleteBuffer(buffer)
+    buffers.clear()
+    baked.clear()
+    bakedKey=shapeKey=null
+  }
   let scene, programs={},targets={},width,height,shadowKey
 
-  function compile(vs,fs){
+  // A tiny reproducible noise lattice, generated once. No downloaded textures.
+  const noiseMap=gl.createTexture()
+  const lattice=new Uint8Array(32**3)
+  let seed=0x643d89a1
+  for(let i=0;i<lattice.length;i++){
+    seed^=seed<<13; seed^=seed>>>17; seed^=seed<<5
+    lattice[i]=seed>>>24
+  }
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_3D,noiseMap)
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,32,32,32,0,gl.RED,gl.UNSIGNED_BYTE,lattice)
+  gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  gl.generateMipmap(gl.TEXTURE_3D)
+  gl.activeTexture(gl.TEXTURE0)
+
+  function compile(vs,fs,capture){
     const prog=gl.createProgram()
     try{
       for(const [kind,code] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -24,6 +50,7 @@ export function createRenderer(canvas){
             (_,type,id,line)=>(labels[id]||'Shader')+' · line '+line+':'))
         }
       }
+      if(capture)gl.transformFeedbackVaryings(prog,['engPos','engData'],gl.INTERLEAVED_ATTRIBS)
       gl.linkProgram(prog)
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
       const u={}
@@ -38,28 +65,40 @@ export function createRenderer(canvas){
     const s=sources(next),cache={}
     const stages={shadow:[s.vertex,s.depth],sky:[screenVS,s.sky],mesh:[s.vertex,s.fragment],
                   extract:[screenVS,extract],post:[screenVS,composite(next.finish)]}
+    const fixed=new Set(next.staticGroups)
+    if(fixed.size){
+      const vs=s.vertex.replace('#version 300 es','#version 300 es\n#define ENG_CACHED')
+      stages.cachedMesh=[vs,s.fragment]
+      stages.cachedShadow=[vs,s.depth]
+    }
     try{
       for(const [k,[vs,fs]] of Object.entries(stages)){
         const old=programs[k]
-        cache[k]=old?.vs===vs&&old.fs===fs ? old : compile(vs,fs)
+        cache[k]=old?.vs===vs&&old.fs===fs ? old : compile(vs,fs,k==='shadow')
       }
     }catch(e){
       for(const k in cache)if(cache[k]!==programs[k])gl.deleteProgram(cache[k].prog)
       throw e
     }
     for(const k in programs)if(cache[k]!==programs[k])gl.deleteProgram(programs[k].prog)
+    const layout=JSON.stringify([next.groups,next.staticGroups])
+    if(layout!==layoutKey||programs.shadow!==cache.shadow)clearGeometry()
+    layoutKey=layout
+    staticIDs=fixed
+    staticShadows=next.groups.every(([id,,,,flags])=>(flags&1)||fixed.has(id))
     programs=cache
     scene=next
-    shadowKey=null
+    mirrorFrame=shadowKey=null
   }
   // Only topology is stored on the CPU. Vertices and instance transforms live in GLSL.
-  function grid(w,h){
-    const key=w+','+h
+  function grid(w,h,n=1){
+    const key=[w,h,n].join(',')
+    const compact=(w+1)*(h+1)*n<=65535 // 65535 itself is the primitive restart index.
     if(!buffers.has(key)){
-      const indices=new Uint32Array(w*h*6)
+      const indices=compact?new Uint16Array(w*h*6*n):new Uint32Array(w*h*6*n)
       let j=0
-      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-        const a=y*(w+1)+x,b=a+w+1
+      for(let i=0;i<n;i++)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const a=(i*(h+1)+y)*(w+1)+x,b=a+w+1
         indices.set([a,a+1,b,b,a+1,b+1],j)
         j+=6
       }
@@ -69,12 +108,46 @@ export function createRenderer(canvas){
       buffers.set(key,buffer)
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffers.get(key))
+    return compact?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
   }
-  function texture(w,h,depth,mips){
+  // Capture model-space positions and data before applying interactive part edits.
+  // Each instance occupies a consecutive range in one interleaved vertex buffer.
+  function bake(u){
+    gl.bindFramebuffer(F,null)
+    gl.uniform1i(u.engEditCount,0)
+    gl.enable(gl.RASTERIZER_DISCARD)
+    for(const [id,w,h,n] of scene.groups){
+      if(!staticIDs.has(id))continue
+      const count=(w+1)*(h+1)
+      if(!baked.has(id)){
+        const vao=gl.createVertexArray(),buffer=gl.createBuffer()
+        gl.bindVertexArray(vao)
+        const type=grid(w,h,n)
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+        gl.bufferData(gl.ARRAY_BUFFER,count*n*24,gl.STATIC_COPY)
+        for(let i=0;i<2;i++){
+          gl.enableVertexAttribArray(i)
+          gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)
+        }
+        gl.bindVertexArray(null)
+        gl.bindBuffer(gl.ARRAY_BUFFER,null)
+        baked.set(id,{vao,buffer,type})
+      }
+      gl.uniform2i(u.engGrid,w,h)
+      gl.uniform1i(u.engGroup,id)
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,baked.get(id).buffer)
+      gl.beginTransformFeedback(gl.POINTS)
+      gl.drawArraysInstanced(gl.POINTS,0,count,n)
+      gl.endTransformFeedback()
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null)
+    }
+    gl.disable(gl.RASTERIZER_DISCARD)
+  }
+  function texture(w,h,depth,mips,gray=false){
     const t=gl.createTexture()
     gl.bindTexture(T,t)
-    const levels=mips?1+Math.floor(Math.log2(Math.max(w,h))):1
-    gl.texStorage2D(T,levels,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,w,h)
+    const levels=mips?Math.min(gray?2:6,1+Math.floor(Math.log2(Math.max(w,h)))):1
+    gl.texStorage2D(T,levels,depth?gl.DEPTH_COMPONENT24:gray?gl.R8:gl.RGBA8,w,h)
     for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE)
     gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,mips?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
     gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
@@ -101,11 +174,18 @@ export function createRenderer(canvas){
       if(depth){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
     }
     if(kind==='msaa'||kind==='mirror'||kind==='direct')renderbuffer(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT)
+    let air=null
+    if(kind==='glow'){
+      air=texture(w,h,false,true,true)
+      gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT1,T,air,0)
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])
+    }
     if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not allocate render target '+kind)
-    return {w,h,fbo,tex,rb}
+    return {w,h,fbo,tex,rb,air}
   }
   function clearTargets(){
-    for(const {tex,fbo,rb} of Object.values(targets)){
+    for(const {tex,fbo,rb,air} of Object.values(targets)){
+      if(air)gl.deleteTexture(air)
       gl.deleteTexture(tex)
       gl.deleteFramebuffer(fbo)
       rb.forEach(r=>gl.deleteRenderbuffer(r))
@@ -115,7 +195,7 @@ export function createRenderer(canvas){
   function resize(w,h){
     if(width===w&&height===h)return
     clearTargets()
-    shadowKey=null
+    mirrorFrame=shadowKey=null
     const aa=w*h<=3e6 && gl.getParameter(gl.MAX_SAMPLES)>=4
     targets.shadow=target(2048,2048,'shadow')
     targets.mirror=target(Math.ceil(w/2),Math.ceil(h/2),'mirror')
@@ -130,7 +210,7 @@ export function createRenderer(canvas){
     if(depth){
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LEQUAL)
-      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.clear(t===targets.shadow?gl.DEPTH_BUFFER_BIT:gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     }else gl.disable(gl.DEPTH_TEST)
   }
   function bind(unit,loc,tex){
@@ -148,6 +228,7 @@ export function createRenderer(canvas){
     function use(name,cam=view){
       const {prog,u}=programs[name]
       gl.useProgram(prog)
+      if(u.engNoise)gl.uniform1i(u.engNoise,2)
       gl.uniform1f(u.uTime,time)
       gl.uniform1f(u.uSeed,s.seed)
       gl.uniform1f(u.uFog,s.fog)
@@ -157,9 +238,18 @@ export function createRenderer(canvas){
       gl.uniform1f(u.engClay,s.style===6?s.mix:0)
       return u
     }
-    function mesh(cam,pass){
+    // Wait for two matching draws to avoid rebaking during continuous slider drags.
+    const shape=[s.seed,...s.params].join(',')
+    if(!cursor&&staticIDs.size){
+      if(shapeKey===shape&&bakedKey!==shape){
+        bake(use('shadow'))
+        bakedKey=shape
+      }
+      shapeKey=shape
+    }
+    function setup(name,cam,pass){
       const depth=pass===2
-      const u=use(depth?'shadow':'mesh',cam)
+      const u=use(name,cam)
       gl.uniformMatrix4fv(u.engVP,false,depth?light.vp:cam.vp)
       gl.uniform1i(u.engPass,pass)
       gl.uniform1i(u.engSelected,s.selected||0)
@@ -170,17 +260,38 @@ export function createRenderer(canvas){
       }
       if(!depth){
         gl.uniformMatrix4fv(u.engLight,false,light.vp)
-        gl.uniformMatrix4fv(u.engMirror,false,mirror.vp)
+        gl.uniformMatrix4fv(u.engMirror,false,mirrorFrame?.vp??mirror.vp)
         gl.uniform1f(u.engShadowStep,2*scene.shadow/2048)
         bind(0,u.engShadow,targets.shadow.tex)
         bind(1,u.engRef,pass===1?targets.glow.tex:targets.mirror.tex)
       }
+      return u
+    }
+    function mesh(cam,pass){
+      const depth=pass===2
+      const names=depth?['shadow','cachedShadow']:['mesh','cachedMesh']
+      const ready={}
+      let active
       for(const [id,w,h,n,flags] of scene.groups){
         if((depth&&(flags&1))||(pass===1&&(flags&2)))continue
-        grid(w,h)
+        const entry=bakedKey===shape&&baked.get(id)
+        const name=names[entry?1:0]
+        if(active!==name){
+          if(!ready[name])ready[name]=setup(name,cam,pass)
+          else gl.useProgram(programs[name].prog)
+          active=name
+        }
+        const u=ready[name]
         gl.uniform2i(u.engGrid,w,h)
         gl.uniform1i(u.engGroup,id)
-        gl.drawElementsInstanced(gl.TRIANGLES,w*h*6,gl.UNSIGNED_INT,0,n)
+        if(entry){
+          gl.bindVertexArray(entry.vao)
+          gl.drawElements(gl.TRIANGLES,w*h*6*n,entry.type,0)
+          gl.bindVertexArray(null)
+        }else{
+          const type=grid(w,h)
+          gl.drawElementsInstanced(gl.TRIANGLES,w*h*6,type,0,n)
+        }
       }
     }
     const screen=()=>gl.drawArrays(gl.TRIANGLES,0,3)
@@ -209,26 +320,46 @@ export function createRenderer(canvas){
       start(null)
       return rgba[0]+256*rgba[1]
     }
-    const key=[s.seed,s.sun,...s.params,Math.floor(time*20),...ids,...edits].join(',')
+    const key=[s.seed,s.sun,...s.params,staticShadows?0:Math.floor(time*20),...ids,...edits].join(',')
     if(key!==shadowKey){
       start(targets.shadow,true)
       mesh(view,2)
       shadowKey=key
     }
-    if(scene.water)world(targets.mirror,mirror,1)
+    if(scene.water){
+      // Between reflection captures, project the water into the previous
+      // reflected view. Water normals and the main scene animate every frame.
+      const look=[shape,s.sun,s.fog,s.style===6?s.mix:0,s.selected,...ids,...edits].join(',')
+      const prev=mirrorFrame
+      const moving=prev && s.camera.some((v,i)=>Math.abs(v-prev.camera[i])>
+        (time===prev.time?0:i<3?Math.min(.18,s.camera[1]*.047):1.25))
+      if(!prev||look!==prev.look||moving||time<prev.time||time-prev.time>=1/24||!staticIDs.size){
+        mirrorFrame={look,time,camera:s.camera.slice(),vp:mirror.vp}
+        world(targets.mirror,mirror,1)
+      }
+    }
     world(targets.msaa||targets.raw,view,0)
     if(targets.msaa){
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,targets.raw.fbo)
       gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST)
     }
     start(targets.glow)
-    bind(0,use('extract').engScene,targets.raw.tex)
+    const ex=use('extract')
+    const medium=scene.revision===1?0:({tide:1,reef:2,dune:3}[scene.id]||0)
+    bind(0,ex.engScene,targets.raw.tex)
+    bind(1,ex.engShadow,targets.shadow.tex)
+    gl.uniformMatrix3fv(ex.engRay,false,view.ray)
+    gl.uniformMatrix4fv(ex.engLight,false,light.vp)
+    gl.uniform1i(ex.engMedium,medium)
     screen()
     start(null)
     const u=use('post')
     bind(0,u.engScene,targets.raw.tex)
     bind(1,u.engGlow,targets.glow.tex)
     gl.generateMipmap(T)
+    bind(3,u.engAir,targets.glow.air)
+    if(medium)gl.generateMipmap(T)
+    gl.uniform1i(u.engMedium,medium)
     gl.uniform1i(u.engStyle,s.style)
     gl.uniform1f(u.engMix,s.mix)
     gl.uniform1f(u.engExposure,s.exposure)
@@ -242,7 +373,8 @@ export function createRenderer(canvas){
   }
   return {load,draw,pick,dispose(){
     clearTargets()
+    gl.deleteTexture(noiseMap)
     for(const {prog} of Object.values(programs))gl.deleteProgram(prog)
-    for(const b of buffers.values())gl.deleteBuffer(b)
+    clearGeometry()
   }}
 }
