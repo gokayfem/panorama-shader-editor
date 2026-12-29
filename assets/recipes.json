@@ -1,0 +1,46 @@
+[
+  {
+    "id": "tide",
+    "endpoint": "speridlabs/iris360-pro",
+    "input": {
+      "prompt": "Immersive hand-painted fantasy environment, a magnificent drowned astronomical observatory in an ocean of shallow mirror water at the blue hour. At eye level across the water a colossal elegant brass armillary sphere, intricate golden concentric rings framing a blazing sun, raised on an ancient open marble rotunda. Broad semicircular steps descending into a glassy lagoon full of glinting copper reflections, white water lilies and slender reeds. All around us, fragments of arcades, cypress groves, violet distant sea stacks and abandoned domes. Sweeping coral-lit clouds and first stars in deep ultramarine. Romantic visionary landscape, theatrical silhouettes and layers of atmospheric perspective, masterful gouache and oil illustration, delicate etched gold details, luminous, wonder and silence. Unobstructed wide view. No letters or people.",
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 18392
+    },
+    "original": "https://v3b.fal.media/files/b/0ab86672/o6-BQa8jM4Wg7cFZPVg8P_60ae40827cc44e77a1b4c4630c648e54.jpg"
+  },
+  {
+    "id": "ember",
+    "endpoint": "speridlabs/iris360-pro",
+    "input": {
+      "prompt": "Inside an extraordinary vertical lantern city at night. Standing on a little curved red bridge over a midnight turquoise canal, looking towards a magnificent multi-tier wooden bathhouse lit from within, teal tile roofs, round glowing vermilion silk lanterns hung in a swooping line across the dark sky. All around the canal winding carved stairways, clustered towers on stilts, amber windows, steam, potted plants and a few moored boats. Rippling red and yellow reflections on inky water. Hand painted background for an original animated fantasy, intricate woodblock contours and velvety flat gouache shadows. Deep petrol blue against ember red and saffron, evocative cozy night, crisp silhouettes, magical sense of scale. No text, no signage, no letters, no people.",
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 18393
+    },
+    "original": "https://v3b.fal.media/files/b/0ab8667c/9fjeXDVD5PZyWphAhmTci_551f2d4a92a4407ba606ff2a540b7aee.jpg"
+  },
+  {
+    "id": "reef",
+    "endpoint": "speridlabs/iris360-pro",
+    "input": {
+      "prompt": "A surreal submarine garden made entirely of glazed blue and white porcelain. We are on the ocean floor surrounded by gigantic hollow nautilus shells and fantastically branching sculptural corals with fine cobalt floral patterns, white ceramic sea fans edged in gold, pink pearl anemones, delicate golden fish swimming in schools through clear aquamarine water. A monumental curving ceramic shell arch opens on a luminous undersea vista. Sunlight shafts from above and rippling caustics on the white sand. Rich close midground detail, vast layers beyond. An extraordinary tactile miniature sculpture installation, intricate porcelain craftsmanship, luminous playful rococo dreamscape. No humans, lettering or borders.",
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 18394
+    },
+    "original": "https://v3b.fal.media/files/b/0ab8667a/HmBJEXIQAnHHJVjt5MkuV_72621429d4da4609821407c4f07cb4b0.jpg"
+  },
+  {
+    "id": "dune",
+    "endpoint": "speridlabs/iris360-pro",
+    "input": {
+      "prompt": "A surrealist desert of colossal abstract sandstone sculptures. Standing on the crest of an orange wind-rippled dune. Across a sweeping valley a monumental terracotta ring balanced upright frames a hovering polished chrome orb, other gigantic minimalist geometric steps and half arches rising from the dunes all around. A tiny grove of palms by an electric turquoise pool, long violet shadows, pale peach and lavender sky, sliver moon. Stark graphic compositions in every direction. Fine grain retro science-fiction lithograph, luminous airbrushed gradients, saturated tangerine, salmon and lilac, exquisite sand textures, bold clean silhouettes and vast negative space. No text, no borders, no people.",
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 18395
+    },
+    "original": "https://v3b.fal.media/files/b/0ab8667b/FpO6sn3hUsicohsN5IG6N_1e0f8fdcd69749f696a82f35f3941a4b.jpg"
+  }
+]

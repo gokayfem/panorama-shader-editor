@@ -1,0 +1,11 @@
+{
+  "name": "panorama-shader-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/renderer.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
