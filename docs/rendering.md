@@ -37,3 +37,32 @@ EDIT=1 node tools/benchmark.mjs "$baseline"
 ```
 
 The report also lists the 95th percentile of six-frame batch means. Single-frame spikes can exceed that figure. The optional `TIMER=1` mode uses the WebGL timer query extension. Its timing can differ substantially from synchronized wall time.
+
+## Interactive worlds
+
+A tap renders a single pixel from the main camera. Two channels carry the part ID. Two store camera-space depth in steps of 1/128 world unit. The editor reconstructs the point from the view ray, so an unselectable surface such as water can still receive a tap.
+
+| World | Technique and limits |
+|---|---|
+| Jelly Basin | Expanding waves from up to eight contacts overlap. Each hill also bends at a rate set by its height and firmness. Refracting surfaces sample a half-resolution view of the embedded bubbles and terrain. Layers cannot refract one another recursively. |
+| Cloud Kingdom | View rays cross a moving density field up to the first solid surface. Sunlight inside the layer is approximate. Clouds do not cast shadows on the buildings. Use Island spacing to keep the bridges connected. |
+| Living Geode | Staggered growth expands clusters of faceted prisms. A ray through each crystal finds its opposite face. Spectral color and shafts of light are approximations. The crystals can intersect as they grow. |
+| Folded Sea | Sheets rotate and compress toward the surface of the chart. At zero degrees a shallow stack keeps the printed layers visible. The tabs and folds are modeled visually. |
+
+### 1080p throughput
+
+One run per mode on an Apple M4 with Chrome 159 and ANGLE Metal, using the synchronized method above. Flight includes four timed gel pulses and one growing quartz cluster in the respective worlds. Editing also sweeps the first parameter. The chart sweeps between 1° and 89°. Timings exclude compilation, initial warm-up, DOM work and the readback on an actual tap.
+
+| World | Flight mean, ms | Editing mean, ms | Editing p95 batch mean, ms |
+|---|---:|---:|---:|
+| Jelly Basin | 4.00 | 4.85 | 5.03 |
+| Cloud Kingdom | 5.29 | 5.53 | 6.75 |
+| Living Geode | 3.12 | 3.72 | 3.77 |
+| Folded Sea | 2.03 | 2.02 | 2.18 |
+
+A 60 Hz frame has a 16.67 ms budget. Flying through mist or filling the screen with an expensive custom material can take longer than this camera path.
+
+```sh
+WORLD=jelly,cloud,geode,paper node tools/benchmark.mjs
+WORLD=jelly,cloud,geode,paper EDIT=1 node tools/benchmark.mjs
+```

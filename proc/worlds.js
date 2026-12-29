@@ -2,6 +2,10 @@ import tide from './scenes/tide.js'
 import ember from './scenes/ember.js'
 import reef from './scenes/reef.js'
 import dune from './scenes/dune.js'
+import jelly from './scenes/jelly.js'
+import cloud from './scenes/cloud.js'
+import geode from './scenes/geode.js'
+import paper from './scenes/paper.js'
 import {finish} from './finish.js'
 
 // Group related parametric meshes into editable structures. ID zero is the
@@ -37,12 +41,13 @@ const parts={
 }
 // All other grid positions depend only on parameters and seed.
 const moving={tide:[0,2,13],ember:[5,6,10],reef:[6,8],dune:[3,8,9]}
-export const worlds=[tide,ember,reef,dune].map(w=>({
-  ...w,staticGroups:w.groups.map(g=>g[0]).filter(id=>!moving[w.id].includes(id)),
+const original=[tide,ember,reef,dune].map(w=>({
+  ...w,labels:parts[w.id][0],staticGroups:w.groups.map(g=>g[0]).filter(id=>!moving[w.id].includes(id)),
   finish,parts:'int part(int g,int i){'+parts[w.id][1]+'\nreturn 0;\n}'
 }))
+export const worlds=[...original,...[jelly,cloud,geode,paper].map(w=>({...w,finish}))]
 export function partName(world,id){
-  return parts[world.id][0][Math.floor(id/1000)-1]+' '+(id%1000+1)
+  return world.labels[Math.floor(id/1000)-1]+' '+(id%1000+1)
 }
 export function defaults(world){
   return {camera:world.camera.slice(),params:world.params.map(x=>x[3]),

@@ -6,6 +6,10 @@ const float PI=3.14159265359, TAU=6.28318530718;
 uniform float engClay;
 uniform float uTime,uFog,uSeed,uP[8];
 uniform vec3 uEye,uSun;
+// xyz = surface hit, w = scene time (-1 for unused slots).
+uniform vec4 uTouches[8];
+// Instance edit in the vertex stage. Already applied to positions in shade().
+vec4 engTransform=vec4(0.,0.,0.,1.);
 // Periodic smooth value noise. Mip levels average unresolved material detail.
 uniform highp sampler3D engNoise;
 float grain3(vec3 p){
@@ -72,7 +76,6 @@ void main(){
 #else
     engUV=vec2(gl_VertexID%stride,gl_VertexID/stride)/vec2(engGrid);
     engID=gl_InstanceID;
-    engPos=model(engGroup,engID,engUV,engData);
 #endif
     engPart=part(engGroup,engID);
     if(engEditCount>0 && engPart>0){
@@ -83,11 +86,15 @@ void main(){
                 gl_Position=vec4(2.,2.,2.,1.);
                 return;
             }
-            engPos.y*=edit.w;
-            engPos+=edit.xyz;
+            engTransform=edit;
             break;
         }
     }
+#ifndef ENG_CACHED
+    engPos=model(engGroup,engID,engUV,engData);
+#endif
+    engPos.y*=engTransform.w;
+    engPos+=engTransform.xyz;
     gl_Position=engVP*vec4(engPos,1.);
 }`
 
@@ -101,13 +108,15 @@ void main(){
 }`
 
 const functions=`
-uniform sampler2D engRef;
+uniform sampler2D engRef,engBehind;
 uniform highp sampler2DShadow engShadow;
 uniform float engShadowStep;
 vec3 reflection(vec3 p,vec2 warp){
     vec4 q=engMirror*vec4(p,1.);
     return 2.*texture(engRef,.5+.5*q.xy/max(q.w,.001)+warp).rgb;
 }
+// Dense foreground mist can suppress depth discontinuities in contact shading.
+float engVeil=0.;
 float engVisibility(vec3 p,vec3 n){
     vec3 facing=dot(n,uSun)>=0.?n:-n;
     vec3 q=(engLight*vec4(p+engShadowStep*(.55*facing+.23*uSun),1.)).xyz*.5+.5;
@@ -137,7 +146,9 @@ void main(){
     vec3 c=shade(engGroup,engID,engUV,engData,engPos,n,v,vis);
     // Run shade before encoding the ID to respect material cutouts.
     if(engPass==3){
-        engPixel=vec4(float(engPart&255)/255.,float(engPart>>8)/255.,0.,1.);
+        // Encode both ID and linear camera-space depth, including ID zero (ground).
+        int z=int(clamp(round(128./gl_FragCoord.w),1.,65535.));
+        engPixel=vec4(engPart&255,engPart>>8,z&255,z>>8)/255.;
         return;
     }
     vec3 clay=vec3(.44,.39,.38)+.15*n.y+vec3(.55,.48,.37)*max(0.,dot(uSun,n))*vis;
@@ -146,7 +157,7 @@ void main(){
     if(engSelected>0 && engPart==engSelected)
         c=mix(c,vec3(1.48,1.01,.28),.20+.24*pow(1.-clamp(dot(n,v),0.,1.),3.));
     // Spare color channel carries logarithmic view depth for contact shading.
-    engPixel=vec4(.5*c, clamp(log2(2.+1./gl_FragCoord.w)*.125,0.,1.));
+    engPixel=vec4(.5*c, mix(clamp(log2(2.+1./gl_FragCoord.w)*.125,0.,1.),1.,engVeil));
 }`
 
 const section=(id,code)=>'\n#line 1 '+id+'\n'+code+'\n'

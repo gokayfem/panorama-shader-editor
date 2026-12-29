@@ -22,7 +22,7 @@ try {
   await page.goto('http://localhost/')
   console.log(browser.version())
   const edit=process.env.EDIT==='1'
-  for(const id of process.env.WORLD?[process.env.WORLD]:['tide','ember','reef','dune']){
+  for(const id of process.env.WORLD?process.env.WORLD.split(','):['tide','ember','reef','dune',...(base?[]:['jelly','cloud','geode','paper'])]){
     const results={}
     for(const version of base?['base','new','new','base']:['new']){
       const {gpu,times}=await page.evaluate(async({id,version,edit,timer})=>{
@@ -35,6 +35,8 @@ try {
         const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
         if((timer&&!ext)||/swiftshader|llvmpipe/i.test(gpu))throw Error('Hardware GPU and timer queries required')
         const times=[], pixel=new Uint8Array(4)
+        if(id==='jelly')s.touches=[[-3,1.5,-10,3],[5,3,0,4],[-6,5,5,5],[1,9,9,6]]
+        if(id==='geode')s.touches=[[1,0,-5,4]]
         r.load(w)
         // Use six-frame queries so each sample includes two shadow update
         // intervals. Keep both versions on the same animated camera path.
@@ -45,7 +47,7 @@ try {
             const t=(i+j)/60
             s.camera[0]=w.camera[0]+Math.sin(t*2)*2
             s.camera[3]=w.camera[3]-Math.sin(t*2)*8
-            if(edit)s.params[0]=w.params[0][3]*(1+.1*Math.sin(2*t))
+            if(edit)s.params[0]=id==='paper'?45+44*Math.sin(2*t):w.params[0][3]*(1+.1*Math.sin(2*t))
             r.draw(s,4+t)
           }
           if(!timer){
@@ -69,7 +71,7 @@ try {
         r.dispose()
         return {gpu,times}
       },{id,version,edit,timer})
-      if(id==='tide'&&!Object.keys(results).length)console.log(gpu,timer?'query':'synchronized',edit?'editing':'flight')
+      if((id==='tide'||id===process.env.WORLD?.split(',')[0])&&!Object.keys(results).length)console.log(gpu,timer?'query':'synchronized',edit?'editing':'flight')
       ;(results[version]??=[]).push(...times)
     }
     for(const [key,list] of Object.entries(results)){

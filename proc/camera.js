@@ -13,7 +13,8 @@ function matrix(...rows){
 export function projection(camera,aspect,reflect=false){
     const mirror=v=>reflect?[v[0],-v[1],v[2]]:v
     const [r,u,f]=axes(camera).map(mirror),eye=mirror(camera.slice(0,3))
-    const h=Math.tan(camera[5]*rad*.5),w=h*aspect,far=450,near=.055
+    // Keep the field of view on the shorter screen axis, including portrait phones.
+    const h=Math.tan(camera[5]*rad*.5)/Math.min(1,aspect),w=h*aspect,far=450,near=.055
     const vp=matrix(row(r,eye,1/w),row(u,eye,1/h),
         row(f,eye,(far+near)/(far-near),-2*near*far/(far-near)),row(f,eye,1))
     return {vp,eye,ray:[...scale(r,w),...scale(u,h),...f]}

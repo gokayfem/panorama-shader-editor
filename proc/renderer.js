@@ -218,7 +218,12 @@ export function createRenderer(canvas){
     gl.bindTexture(T,tex)
     gl.uniform1i(loc,unit)
   }
+  const touches=new Float32Array(32)
   function render(s,time,cursor){
+    for(let i=0;i<8;i++){
+      if(s.touches?.[i])touches.set(s.touches[i],i*4)
+      else touches[4*i+3]=-1
+    }
     const ids=s.edits?Object.keys(s.edits).slice(0,24).map(Number):[]
     const edits=ids.flatMap(id=>s.edits[id])
     if(!scene||gl.isContextLost())return
@@ -229,6 +234,7 @@ export function createRenderer(canvas){
       const {prog,u}=programs[name]
       gl.useProgram(prog)
       if(u.engNoise)gl.uniform1i(u.engNoise,2)
+      if(u.uTouches)gl.uniform4fv(u.uTouches,touches)
       gl.uniform1f(u.uTime,time)
       gl.uniform1f(u.uSeed,s.seed)
       gl.uniform1f(u.uFog,s.fog)
@@ -239,7 +245,7 @@ export function createRenderer(canvas){
       return u
     }
     // Wait for two matching draws to avoid rebaking during continuous slider drags.
-    const shape=[s.seed,...s.params].join(',')
+    const shape=[s.seed,...s.params,...(s.touches||[])].join(',')
     if(!cursor&&staticIDs.size){
       if(shapeKey===shape&&bakedKey!==shape){
         bake(use('shadow'))
@@ -262,6 +268,7 @@ export function createRenderer(canvas){
         gl.uniformMatrix4fv(u.engLight,false,light.vp)
         gl.uniformMatrix4fv(u.engMirror,false,mirrorFrame?.vp??mirror.vp)
         gl.uniform1f(u.engShadowStep,2*scene.shadow/2048)
+        if(u.engBehind)bind(4,u.engBehind,pass===0&&scene.transmission?targets.behind.tex:targets.glow.tex)
         bind(0,u.engShadow,targets.shadow.tex)
         bind(1,u.engRef,pass===1?targets.glow.tex:targets.mirror.tex)
       }
@@ -273,7 +280,7 @@ export function createRenderer(canvas){
       const ready={}
       let active
       for(const [id,w,h,n,flags] of scene.groups){
-        if((depth&&(flags&1))||(pass===1&&(flags&2)))continue
+        if((depth&&(flags&1))||(pass===1&&(flags&2))||(pass===4&&(flags&4)))continue
         const entry=bakedKey===shape&&baked.get(id)
         const name=names[entry?1:0]
         if(active!==name){
@@ -318,9 +325,13 @@ export function createRenderer(canvas){
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
       gl.enable(gl.DITHER)
       start(null)
-      return rgba[0]+256*rgba[1]
+      const z=(rgba[2]+256*rgba[3])/128
+      if(!z)return null
+      const r=view.ray
+      const point=view.eye.map((eye,i)=>eye+z*(r[i]*((2*x+1)/width-1)+r[i+3]*((2*y+1)/height-1)+r[i+6]))
+      return {id:rgba[0]+256*rgba[1],point}
     }
-    const key=[s.seed,s.sun,...s.params,staticShadows?0:Math.floor(time*20),...ids,...edits].join(',')
+    const key=[shape,s.sun,staticShadows?0:Math.floor(time*20),...ids,...edits].join(',')
     if(key!==shadowKey){
       start(targets.shadow,true)
       mesh(view,2)
@@ -337,6 +348,11 @@ export function createRenderer(canvas){
         mirrorFrame={look,time,camera:s.camera.slice(),vp:mirror.vp}
         world(targets.mirror,mirror,1)
       }
+    }
+    // Refract the back layer (terrain and embedded inclusions) through gel.
+    if(scene.transmission){
+      targets.behind ||= target(Math.ceil(width/2),Math.ceil(height/2),'direct')
+      world(targets.behind,view,4)
     }
     world(targets.msaa||targets.raw,view,0)
     if(targets.msaa){
@@ -367,11 +383,12 @@ export function createRenderer(canvas){
     screen()
   }
   function draw(s,time){render(s,time)}
-  function pick(s,time,x,y){
-    if(!scene?.parts||!(x>=0&&x<=1&&y>=0&&y<=1))return 0
-    return render(s,time,[x,y])||0
+  function hit(s,time,x,y){
+    if(!scene?.parts||!(x>=0&&x<=1&&y>=0&&y<=1))return null
+    return render(s,time,[x,y])||null
   }
-  return {load,draw,pick,dispose(){
+  const pick=(...args)=>hit(...args)?.id||0
+  return {load,draw,pick,hit,dispose(){
     clearTargets()
     gl.deleteTexture(noiseMap)
     for(const {prog} of Object.values(programs))gl.deleteProgram(prog)

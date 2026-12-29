@@ -1,3 +1,4 @@
+import {moments,touchWorld,momentFrame,startMoment} from './moments.js'
 import {legacy} from './legacy.js'
 import {worlds,defaults,partName} from './worlds.js'
 import {looks} from './finish.js'
@@ -14,6 +15,44 @@ const sessions=worlds.map(scene=>({
   scene,state:defaults(scene),time:0,view:0,undo:[],redo:[],draft:{}
 }))
 let renderer,active,state,world,tool='',stage='vertex',dirty=true,timer
+let guided,quickEdit=false
+const quick=$('quick')
+function updateMoment(){
+  const m=moments[active.scene.id]
+  $('moment').hidden=!m||!!tool
+  if(!m)return
+  const [name,min,max,,step]=active.scene.params[m.index]
+  Object.assign(quick,{min,max,step,value:state.params[m.index],ariaLabel:name})
+  $('quick-name').textContent=m.label
+  $('demo').innerHTML=icon(guided?'close':'play')+(guided?'Stop':m.action)
+  $('demo').title=guided?'Stop here':'Play a short camera sequence'
+}
+function stopMoment(){
+  if(!guided)return
+  if(active.scene.id==='jelly')state.touches=state.touches.filter(h=>h[3]<=active.time)
+  guided=null
+  updateMoment()
+}
+$('demo').onclick=()=>{
+  if(guided){stopMoment();return}
+  record(true)
+  $('toast').hidden=true
+  active.view=0
+  paused=false
+  guided=startMoment(active.scene,state,active.time)
+  updateMoment()
+  update()
+}
+quick.oninput=()=>{
+  const value=quick.valueAsNumber
+  stopMoment()
+  if(!quickEdit)record()
+  quickEdit=true
+  quick.value=state.params[moments[active.scene.id].index]=value
+  dirty=true
+}
+quick.onblur=quick.onchange=()=>quickEdit=false
+
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
 function toast(msg){
   $('toast').textContent=msg
@@ -40,8 +79,20 @@ function preview(b,scene,style){
   img.alt=''
   img.src='proc/previews/'+scene.id+'-'+style+'.webp'
 }
+const styleKeys=['','gold','cyan','ink','riso','night','clay']
+let sharedView
 function update(){
   dirty=true
+  // A copied URL reopens the active world and look. Private edits stay in the tab.
+  const current=active.scene.id+'/'+state.style
+  if(sharedView!==current){
+    const url=new URL(location.href)
+    url.searchParams.set('world',active.scene.id)
+    if(state.style)url.searchParams.set('style',styleKeys[state.style])
+    else url.searchParams.delete('style')
+    window.history.replaceState(null,'',url)
+    sharedView=current
+  }
   $('undo').disabled=!active.undo.length
   $('redo').disabled=!active.redo.length
   $('pause').innerHTML=icon(paused?'play':'pause')
@@ -54,11 +105,12 @@ function choose(i){
 function open(i,entry=sessions[i]){
   try{renderer.load(entry.scene)}
   catch(e){if(!active)throw e;toast(e.message);return}
+  stopMoment()
   world=i
   active=sessions[i]=entry
   state=active.state
   $('world-title').replaceChildren()
-  el($('world-title'),'small','WORLD  0'+(i+1)+'   /   04')
+  el($('world-title'),'small','WORLD  0'+(i+1)+'   /   0'+worlds.length)
   el($('world-title'),'span',entry.scene.name)
   strip.replaceChildren()
   looks.forEach((name,j)=>{
@@ -69,14 +121,17 @@ function open(i,entry=sessions[i]){
   })
   show('')
   choose(state.style)
+  const cue=moments[entry.scene.id]?.tap
+  if(cue)toast(cue+'  ·  Pick to edit parts')
+  else $('toast').hidden=true
   update()
 }
 function snapshot(){
   return {scene:active.scene,state:structuredClone(state)}
 }
-function record(){
+function record(camera=false){
   if(active.undo.length>=40)active.undo.shift()
-  active.undo.push(snapshot())
+  active.undo.push({...snapshot(),camera})
   active.redo.length=0
   update()
 }
@@ -85,15 +140,20 @@ function history(back){
   if(!src.length)return
   const next=src.at(-1)
   try{renderer.load(next.scene)}catch(e){toast(e.message);return}
-  dst.push(snapshot())
+  stopMoment()
+  dst.push({...snapshot(),camera:next.camera})
   const {camera,selected}=state
-  Object.assign(active,src.pop())
+  src.pop()
+  Object.assign(active,{scene:next.scene,state:next.state})
   state=active.state
-  Object.assign(state,{camera,selected})
+  if(!next.camera)state.camera=camera
+  const removed=active.scene.id==='geode'&&selected>=5000&&!state.touches?.[selected-5000]
+  state.selected=removed?0:selected
   update()
   show(tool)
 }
 function view(index){
+  stopMoment()
   active.view=index
   state.camera=[active.scene.camera,...active.scene.views][index].slice()
   if(tool==='light')show('light')
@@ -103,7 +163,10 @@ function toggle(key){show(tool===key?'':key)}
 const titles={worlds:'Choose a world',shape:'Shape the world',part:'Edit a part',light:'Light & camera',
   code:'World shaders',export:'Export & save',about:'Atelier 3D'}
 function show(key){
+  if(key)stopMoment()
   tool=key
+  updateMoment()
+  $('toast').hidden=true
   if(key!=='part')state.selected=0
   dirty=true
   for(const b of $('rail').children)pressed(b,b.dataset.tool===key)
@@ -116,6 +179,7 @@ function show(key){
   action(head,'','close',()=>show('')).ariaLabel='Close panel'
   tools[key]()
   panel.scrollTop=0
+  if(key==='worlds')panel.querySelector('.tile[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
 }
 const note=s=>el(panel,'p',s)
 const wide=(name,key,fn)=>action(panel,name,key,fn,'wide')
@@ -152,11 +216,18 @@ const tools={
      el(b,'span',w.name)
      pressed(b,i===world)
    })
-   note('Drag to look. Scroll or pinch to move. Click a structure to edit it.')
+   note('Drag to look. Scroll or pinch to move. Use Pick to edit a structure.')
    wide('Controls & credits','look',()=>show('about'))
  },
  shape(){
    const w=active.scene
+   if(moments[w.id]?.tap)note(moments[w.id].tap+'. Use Pick to move a part.')
+   if(w.id==='geode'&&state.touches?.length)wide('Clear planted quartz','erase',()=>{
+     record()
+     state.touches=[]
+     for(let id=5000;id<5008;id++)delete state.edits[id]
+     show('shape')
+   })
    w.params.forEach(([label,min,max,,step],i)=>{
      slider(label,state.params[i],min,max,step,v=>state.params[i]=v)
    })
@@ -262,7 +333,7 @@ const tools={
    note('Saves the active world and applied shader source. Only open trusted projects. They run code on your GPU.')
  },
  about(){
-   note('Drag to turn. WASD or arrows fly. Q descends, E climbs, Shift boosts. Scroll or pinch to fly forward and back. Click geometry to edit it.')
+   note('Drag to turn. WASD or arrows fly. Q descends, E climbs, Shift boosts. Scroll or pinch to fly forward and back. Use Pick to edit geometry.')
    note('V cycles viewpoints. 0 returns home. Space pauses animation. H hides controls. Keys 1–7 change style. Esc closes panels.')
    note('All geometry, materials and skies are generated by shaders. Fly through surfaces freely. Use Export to keep edits after closing the page.')
    const a=el(panel,'a','Source and reference art ↗')
@@ -288,14 +359,14 @@ $('redo').onclick=()=>history(false)
 $('brand').onclick=()=>toggle('about')
 $('export').onclick=()=>toggle('export')
 $('world-title').onclick=()=>toggle('worlds')
-$('prev').onclick=()=>open((world+3)%4)
-$('next').onclick=()=>open((world+1)%4)
+$('prev').onclick=()=>open((world+worlds.length-1)%worlds.length)
+$('next').onclick=()=>open((world+1)%worlds.length)
 $('pause').onclick=()=>{paused=!paused;update()}
 $('angle').onclick=()=>view((active.view+1)%3)
 $('home').onclick=()=>view(0)
 $('show').onclick=()=>clean(true)
 $('hide').onclick=()=>clean(false)
-const controls=flight(canvas,()=>state?.camera||worlds[0].camera.slice(),()=>dirty=true)
+const controls=flight(canvas,()=>state?.camera||worlds[0].camera.slice(),()=>{stopMoment();dirty=true})
 for(const [key,title,glyph] of [
   ['q','Down','−'],['w','Forward','↑'],['e','Up','+'],
   ['a','Left','←'],['s','Back','↓'],['d','Right','→']
@@ -314,9 +385,23 @@ canvas.onpointermove=e=>{
   if(click&&Math.hypot(e.clientX-click[0],e.clientY-click[1])>5)click=null
 }
 canvas.onpointerup=e=>{
-  if(!click||!active||$('hud').hidden)return
+  if(!click||!active)return
   click=null
-  const id=renderer.pick(state,active.time,e.clientX/canvas.clientWidth,e.clientY/canvas.clientHeight)
+  const gesture=moments[active.scene.id]?.tap&&(!tool||tool==='shape')
+  if(!gesture&&$('hud').hidden)return
+  stopMoment()
+  const hit=renderer.hit(state,active.time,e.clientX/canvas.clientWidth,e.clientY/canvas.clientHeight)
+  if(gesture){
+    const error=touchWorld(active.scene,state,active.time,hit,record)
+    if(error){toast(error);return}
+    paused=false
+    if(tool==='shape')show(tool)
+    updateMoment()
+    update()
+    $('toast').hidden=true
+    return
+  }
+  const id=hit?.id
   if(id)pick(id)
   else if(tool==='part')pick(0)
   else if(tool)show('')
@@ -325,7 +410,7 @@ canvas.onpointercancel=()=>click=null
 window.addEventListener('keydown',e=>{
   if(!active||e.repeat)return
   const k=e.key.toLowerCase()
-  if(k==='escape'){clean(true);return}
+  if(k==='escape'){stopMoment();clean(true);return}
   if(e.target.matches('textarea'))return
   if(e.metaKey||e.ctrlKey){
     if(k==='z'){e.preventDefault();history(!e.shiftKey)}
@@ -396,10 +481,17 @@ function loadProject(data){
   check(Number.isInteger(s.seed)&&Number.isInteger(s.style))
   s.camera=[[-150,150],[.15,90],[-150,150],[-360,360],[-89,89],[25,100]]
     .map(([a,b],j)=>number(v.camera[j],a,b))
+  if(v.touches!==undefined){
+    check(!!moments[scene.id]?.tap&&Array.isArray(v.touches)&&v.touches.length<=8)
+    s.touches=v.touches.map(h=>{
+      check(Array.isArray(h)&&h.length===4)
+      return h.map((n,j)=>j===3?number(n,0,1e9):number(n,-1e5,1e5))
+    })
+  }
   const entries=Object.entries(v.edits)
   check(entries.length<=24)
   for(const [key,a] of entries){
-    check(/^\d{4}$/.test(key)&&+key>=1000&&+key<7000&&Array.isArray(a)&&a.length===4)
+    check(/^\d{4}$/.test(key)&&+key>=1000&&+key<(scene.labels.length+1)*1000&&Array.isArray(a)&&a.length===4)
     s.edits[key]=a.map((n,j)=>j===3?number(n,0,2):number(n,-28,28))
   }
   const entry={scene,state:s,time:number(data.time,0,1e9),view:0,undo:[],redo:[],draft:{}}
@@ -422,6 +514,12 @@ function render(now){
   last=now
   controls.step(dt)
   if(!paused)active.time+=dt*state.speed
+  if(guided&&!paused){
+    const t=active.time-guided.start
+    momentFrame(active.scene,state,t)
+    quick.value=state.params[moments[active.scene.id].index]
+    if(t>=5.5)stopMoment()
+  }
   const scale=Math.min(devicePixelRatio,2,Math.sqrt(2.5e6/(innerWidth*innerHeight)))
   const w=Math.max(1,Math.round(innerWidth*scale)),h=Math.max(1,Math.round(innerHeight*scale))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}
@@ -456,11 +554,9 @@ try{
   renderer=createRenderer(canvas)
   const params=new URLSearchParams(location.search)
   const i=Math.max(0,worlds.findIndex(w=>w.id===params.get('world')))
-  const aliases={gold:1,cyan:2,ink:3,riso:4,clay:6,night:5}
-  const key=params.get('style')
-  sessions[i].state.style=Object.hasOwn(aliases,key)?aliases[key]:0
+  sessions[i].state.style=Math.max(0,styleKeys.indexOf(params.get('style')))
   open(i)
   $('loading').hidden=true
   requestAnimationFrame(frame)
-  if(!matchMedia('(pointer:coarse)').matches)toast('Drag to look  ·  WASD to fly  ·  Click a structure to edit')
+  if(!moments[active.scene.id]&&!matchMedia('(pointer:coarse)').matches)toast('Drag to look  ·  WASD to fly  ·  Click a structure to edit')
 }catch(e){$('hud').inert=true;failure(e)}

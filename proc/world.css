@@ -28,3 +28,39 @@
  #rail button{height:38px;min-height:38px}
  #panel,#panel[data-kind=code]{max-height:calc(100% - 120px)}
 }
+
+/* Each new world exposes its signature gesture without covering the viewport. */
+#moment{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:3px;gap:12px;height:46px}
+#demo{color:var(--gold);background:#ffe09916;font-size:13px;min-width:100px}
+#demo:hover{background:#ffe0992b}
+#demo>svg{width:15px}
+#moment label{display:flex;align-items:center;gap:10px;margin:0 10px 0 0;color:#e8e7ec;font-size:12px}
+#moment input{width:115px}
+#moment:not([hidden])~#bearing{display:none}
+#panel[data-kind=worlds]{width:342px;max-height:calc(100% - 218px)}
+#panel .tile{position:relative;border-radius:9px;padding:0}
+#panel .tile span{position:absolute;bottom:0;left:0;width:100%;padding:20px 4px 7px;background:linear-gradient(transparent,#080912dc);text-shadow:0 1px 4px #000d}
+#panel .tile[aria-pressed=true]{outline:1px solid var(--gold)}
+#panel .tile:hover img{transform:scale(1.05)}
+@media(prefers-reduced-motion:no-preference){#panel .tile img{transition:transform .24s}}
+@media(max-width:1080px){#panel[data-kind=worlds]{max-height:calc(100% - 250px)}}
+@media(max-width:850px){
+ #moment{left:calc(50% + 32px);top:55px;height:42px}
+ #demo{min-height:34px;min-width:84px;padding:0 7px}
+ #moment input{width:94px}
+ #hud:has(#moment:not([hidden]))~#toast{top:124px}
+}
+@media(max-width:670px){
+ #panel[data-kind=worlds]{max-height:calc(100% - 228px);width:min(338px,calc(100% - 84px))}
+ #moment{max-width:calc(100% - 64px);gap:7px}
+ #moment label{min-width:0;gap:6px;margin-right:5px;font-size:11px}
+ #moment input{min-width:46px}
+ #panel .tile{font-size:11px}
+ #hud:has(#moment:not([hidden]))~#toast{top:auto;bottom:165px}
+}
+@media(max-height:600px) and (min-width:590px){
+ #panel[data-kind=worlds]{max-height:calc(100% - 120px)}
+ #moment{left:48%;top:1px}
+ #quick-name{display:none}
+ #moment input{width:65px}
+}

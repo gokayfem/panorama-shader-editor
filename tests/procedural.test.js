@@ -36,7 +36,7 @@ after(async () => {
     assert.deepEqual(blocked, [])
 })
 
-for (const id of ['ember', 'reef', 'dune', 'tide']) {
+for (const id of ['ember', 'reef', 'dune', 'tide', 'jelly', 'cloud', 'geode', 'paper']) {
     test(id + ' renders and responds to movement, geometry and style without images', async () => {
         const result = await page.evaluate(async id => {
             const { worlds, defaults: makeState } = await import('/proc/worlds.js')
@@ -54,6 +54,8 @@ for (const id of ['ember', 'reef', 'dune', 'tide']) {
                 return pixels
             }
             renderer.load(scene)
+            // Compare the same GPU geometry path before and after compilation.
+            frame()
             const native = frame()
             function difference(changes) {
                 const edited = frame(changes)
@@ -189,5 +191,61 @@ test('cached reef geometry matches direct rendering through layout, shape and pa
         assert.ok(first < 0.05 && stable < 0.05, name + ' mean byte differences: ' + [first, stable])
         if (name === 'move') assert.equal(captures, 0, 'Part move should reuse geometry')
         else assert.ok(captures > 0, name + ' did not capture geometry')
+    }
+})
+
+test('depth picking plants quartz on the water and propagates a jelly pulse', async () => {
+    const results = await page.evaluate(async () => {
+        const { worlds, defaults } = await import('/proc/worlds.js')
+        const { touchWorld } = await import('/proc/moments.js')
+        const canvas = document.querySelector('canvas')
+        const gl = canvas.getContext('webgl2')
+        return ['jelly', 'geode'].map(id => {
+            const scene = worlds.find(w => w.id === id)
+            const s = defaults(scene)
+            renderer.load(scene)
+            function frame() {
+                renderer.draw(s, 5)
+                const pixels = new Uint8Array(canvas.width * canvas.height * 4)
+                gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+                return pixels
+            }
+            const a = frame()
+            const hit = renderer.hit(s, 5, 0.5, 0.95)
+            const stamp = id === 'jelly' ? 4.35 : 2
+            if (touchWorld(scene, s, stamp, hit)) throw Error('No surface hit in ' + id)
+            const b = frame()
+            const diff = a.reduce((sum, x, i) => sum + Math.abs(x-b[i]), 0) / a.length
+            const part = renderer.pick(s, 5, .5, .54)
+            let limit
+            for (let i=0; i<8; i++) limit = touchWorld(scene, s, 5, hit)
+            return { id, y: hit.point[1], diff, part, count: s.touches.length, limit, error: gl.getError() }
+        })
+    })
+    for (const r of results) {
+        assert.equal(r.error, 0)
+        assert.ok(Math.abs(r.y) < 0.01, r.id + ' should hit the water surface, got y=' + r.y)
+        assert.ok(r.diff > 0.5, r.id + ' contact should change the scene')
+        assert.equal(r.count, 8)
+        if (r.id === 'geode') {
+            assert.equal(r.part, 5000)
+            assert.ok(r.limit)
+        } else assert.equal(r.limit, '')
+    }
+})
+
+test('guided camera paths and parameter sweeps stay within editable bounds', async () => {
+    const {worlds,defaults} = await import('../proc/worlds.js')
+    const {moments,startMoment,momentFrame} = await import('../proc/moments.js')
+    for(const scene of worlds.filter(w=>moments[w.id])) {
+        const s=defaults(scene)
+        startMoment(scene,s,1)
+        for(let frame=0;frame<=330;frame++){
+            momentFrame(scene,s,frame/60)
+            assert.ok(s.camera.every(Number.isFinite))
+            assert.ok(s.camera[1]>=.15 && s.camera[1]<=90)
+            assert.ok(Math.abs(s.camera[4])<=89)
+            assert.ok(s.params.every((v,j)=>v>=scene.params[j][1] && v<=scene.params[j][2]))
+        }
     }
 })

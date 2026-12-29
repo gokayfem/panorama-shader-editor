@@ -50,7 +50,7 @@ export function flight(canvas,getCamera,changed){
     points.set(e.pointerId,e)
     if(span!==null)move(0,0,1,(distance()-span)*.045)
     else {
-      const c=getCamera(), scale=c[5]/canvas.clientHeight
+      const c=getCamera(), scale=c[5]/Math.min(canvas.clientWidth,canvas.clientHeight)
       c[3]=(c[3]+(old.clientX-e.clientX)*scale)%360
       c[4]=clamp(c[4]+(e.clientY-old.clientY)*scale,-89,89)
       changed()
