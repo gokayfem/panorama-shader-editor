@@ -82,7 +82,11 @@ void main(){
         for(int j=0;j<engEditCount;j++){
             if(engEditIDs[j]!=engPart)continue;
             vec4 edit=engEdits[j];
-            if(edit.w==0.){
+            // A deformable surface can revert to its resting shape when hidden.
+#ifndef ENG_KEEP_HIDDEN
+#define ENG_KEEP_HIDDEN(g) false
+#endif
+            if(edit.w==0. && !ENG_KEEP_HIDDEN(engGroup)){
                 gl_Position=vec4(2.,2.,2.,1.);
                 return;
             }

@@ -1,6 +1,6 @@
 import {createEngine} from './engine.js'
 import {styles} from './styles.js'
-import {worlds,camera,defaults} from './worlds.js'
+import {worlds,camera,defaults,customIndex} from './worlds.js'
 import {exportViewer} from './export.js'
 import {icon} from './icons.js'
 
@@ -59,7 +59,7 @@ async function openWorld(i,project=null,custom=null) {
   try {
     const [photo,depth]=await Promise.all([
       w.photo||image('assets/'+w.id+'.webp'),
-      i===4?w.depth:image('assets/'+w.id+'-depth.png')
+      i===customIndex?w.depth:image('assets/'+w.id+'-depth.png')
     ])
     if (ticket!==serial) return
     finishStroke()
@@ -80,11 +80,12 @@ async function openWorld(i,project=null,custom=null) {
     scene=scenes[i]=next
     Object.assign(scene,{photo,depth})
     state=scene.state
+    state.shaderId=w.shaderId??i
     state.original=false
     engine.setMask(scene.mask)
     undo=[]; redo=[]
     $('world-title').replaceChildren()
-    element($('world-title'),'small',i===4?'LOCAL PANORAMA':'WORLD   0'+(i+1)+'   /   04')
+    element($('world-title'),'small',i===customIndex?'LOCAL PANORAMA':'WORLD   0'+(i+1)+'   /   0'+customIndex)
     element($('world-title'),'span',w.name)
     openPanel('')
     buildLooks()
@@ -183,7 +184,7 @@ async function customPreviews(w,ticket){
       await new Promise(resolve=>setTimeout(resolve,50))
       if(ticket!==serial)return
       renderer.setCode(style.code)
-      renderer.draw(defaults(4),0)
+      renderer.draw(defaults(customIndex),0)
       urls[style.id]=out.toDataURL('image/jpeg',.88)
       looks.children[i].firstChild.src=urls[style.id]
     }
@@ -245,8 +246,14 @@ const panels={
      element(b,'span',w.name)
      pressed(b,i===state.world)
    })
+   if(state.world!==customIndex){
+     const id=worlds[state.world].id
+     const open3D=key=>window.open('./?world='+key,'_blank','noopener')
+     wide('Explore in 3D','worlds',()=>open3D(id))
+     if(id==='undertow'||id==='vesper')wide('Lagoon · 3D','worlds',()=>open3D('lagoon'))
+   }
    wide('Open 2:1 panorama','plus',()=>$('upload').click())
-   if(state.world===4)wide('Open depth map','plus',()=>$('depth-upload').click())
+   if(state.world===customIndex)wide('Open depth map','plus',()=>$('depth-upload').click())
    note('Local JPEG, PNG or WebP. Files stay in your browser. Save a project before replacing your local world.')
  },
  light(){
@@ -336,7 +343,7 @@ const panels={
    note('Drag to turn. Pinch or scroll to zoom. Shift-drag to lean. Select a style along the bottom or use keys 1–8.')
    note('Arrow keys turn, + and − zoom, 0 resets the view. Space starts a tour, B compares the source, H hides controls, Esc returns.')
    note('Worlds keep their edits while the page stays open. Export a JSON project to keep a world for later.')
-   note('Art generated with Sperid Labs Iris360 Pro on fal. Depth Anything V2 estimates relief from one viewpoint.')
+   note('New paintings generated with Seedream 5.5. Panoramas generated with Sperid Labs Iris360 Pro on fal. Depth Anything V2 estimates relief from one viewpoint.')
    const a=element(panel,'a','View on GitHub ↗')
    a.href='https://github.com/gokayfem/panorama-shader-editor';a.target='_blank';a.rel='noopener'
  }
@@ -510,7 +517,7 @@ async function raster(url){
   return img
 }
 function customWorld(name,photo,depth=null){
-  return {id:'custom',name:name.slice(0,24)||'My panorama',view:[0,0,80],photo,depth}
+  return {id:'custom',shaderId:4,name:name.slice(0,24)||'My panorama',view:[0,0,80],photo,depth}
 }
 let time=0
 async function save(kind){
@@ -567,7 +574,7 @@ async function loadProject(file){
   const v=JSON.parse(await file.text())
   const invalid=()=>{throw Error('Invalid Atelier 360° project')}
   if(v?.format!=='atelier360-v1')invalid()
-  const i=v.world==='custom'?4:worlds.findIndex(w=>w.id===v.world)
+  const i=v.world==='custom'?customIndex:worlds.findIndex(w=>w.id===v.world)
   const index=styles.findIndex(s=>s.id===v.style)
   if(i<0||index<0)invalid()
   const codes=styles.map(s=>{
@@ -591,7 +598,7 @@ async function loadProject(file){
     for(let j=0;j<mask.length;j++)mask[j]=str.charCodeAt(j)
   }
   const c=v.custom
-  const custom=i===4?customWorld(c.name,await raster(c.photo),c.depth?await raster(c.depth):null):null
+  const custom=i===customIndex?customWorld(c.name,await raster(c.photo),c.depth?await raster(c.depth):null):null
   await openWorld(i,{state,index,codes,mask,drafts:{}},custom)
 }
 for(const id of ['upload','depth-upload','import']){
@@ -603,8 +610,8 @@ for(const id of ['upload','depth-upload','import']){
       if(file.size>(id==='import'?120:40)*1024*1024)throw Error('File too large')
       if(id==='import')return await loadProject(file)
       const img=await raster(await asData(file))
-      if(id==='upload')await openWorld(4,null,customWorld(file.name.replace(/\.[^.]+$/,''),img))
-      else if(state.world===4)await openWorld(4,scene,{...worlds[4],depth:img})
+      if(id==='upload')await openWorld(customIndex,null,customWorld(file.name.replace(/\.[^.]+$/,''),img))
+      else if(state.world===customIndex)await openWorld(customIndex,scene,{...worlds[customIndex],depth:img})
     }catch(e){message(e.message)}
   }
 }

@@ -1,6 +1,12 @@
 // One short camera and geometry study per world. Sampling by elapsed time
 // makes the paths usable in both interactive and frame-by-frame renders.
 export const moments={
+  lagoon:{action:'Approach',index:0,label:'Castle'},
+  breakwater:{action:'Surf',index:0,label:'Swell'},
+  citrine:{action:'Glide',index:0,label:'Vaults'},
+  vesper:{action:'Ascend',index:0,label:'Citadel'},
+  sorbet:{action:'Drift',index:0,label:'Arches'},
+  undertow:{action:'Cross',index:0,label:'Arcade'},
   jelly:{action:'Ripple',index:1,label:'Firmness',tap:'Tap gel to send a pulse'},
   cloud:{action:'Reveal',index:0,label:'Clouds'},
   geode:{action:'Bloom',index:0,label:'Growth',tap:'Tap a surface to plant quartz'},
@@ -25,6 +31,36 @@ function smooth(x){
 export function momentFrame(scene,state,t){
   const u=smooth(t/5.5),[x,y,z,yaw,pitch,fov]=scene.camera
   switch(scene.id){
+    case 'lagoon':
+      state.camera=[x+14*u,y+4*u,z+27*u,yaw+4*u,pitch+4*u,fov+7*u]
+      break
+    // Follow the centerline functions used in the corresponding vertex shaders.
+    case 'breakwater':{
+      const run=47*u, bend=state.params[2]
+      state.camera=[x*(1-u)+3.65*bend*Math.sin(.142*run),y+1.65*Math.sin(Math.PI*u),
+        z+run,yaw+14*bend*(Math.cos(.142*run+.55)-Math.cos(.55)*(1-u)),pitch+4*u,fov]
+      break
+    }
+    case 'citrine':{
+      const run=56*u, bend=state.params[1]
+      state.camera=[x+4*bend*Math.sin(.116*run),y+4*u*u,
+        z+run,yaw+18*bend*(Math.cos(.116*run+.73)-Math.cos(.73)),pitch-10*u,fov]
+      break
+    }
+    case 'vesper':{
+      const run=45*u
+      state.camera=[x+6*state.params[1]*Math.sin(.095*run),y+18*u*u,
+        z+run,yaw+44*u*u,pitch-13*u*u,fov+9*u]
+      break
+    }
+    case 'sorbet':
+      state.camera=[x+2*Math.sin(Math.PI*u)-3*u*u,y+6*u*u,
+        z+48*u,yaw-23*Math.sin(Math.PI*u)+8*u,pitch-17*u,fov]
+      break
+    case 'undertow':
+      state.camera=[x+6*u,y+2*Math.sin(Math.PI*u)+23*smooth((u-.56)/.44),
+        z+50*u,yaw-14*u,pitch+14*Math.sin(Math.PI*u)-10*u,fov]
+      break
     case 'paper':{
       const tilt=(1-u)*Math.PI*.5
       const rise=Math.sin(tilt),back=Math.cos(tilt)

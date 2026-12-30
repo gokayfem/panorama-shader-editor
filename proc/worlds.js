@@ -1,3 +1,9 @@
+import lagoon from './scenes/lagoon.js'
+import undertow from './scenes/undertow.js'
+import sorbet from './scenes/sorbet.js'
+import breakwater from './scenes/breakwater.js'
+import citrine from './scenes/citrine.js'
+import vesper from './scenes/vesper.js'
 import tide from './scenes/tide.js'
 import ember from './scenes/ember.js'
 import reef from './scenes/reef.js'
@@ -45,11 +51,11 @@ const original=[tide,ember,reef,dune].map(w=>({
   ...w,labels:parts[w.id][0],staticGroups:w.groups.map(g=>g[0]).filter(id=>!moving[w.id].includes(id)),
   finish,parts:'int part(int g,int i){'+parts[w.id][1]+'\nreturn 0;\n}'
 }))
-export const worlds=[...original,...[jelly,cloud,geode,paper].map(w=>({...w,finish}))]
+export const worlds=[lagoon,breakwater,undertow,sorbet,citrine,vesper,...original,...[jelly,cloud,geode,paper].map(w=>({...w,finish}))]
 export function partName(world,id){
   return world.labels[Math.floor(id/1000)-1]+' '+(id%1000+1)
 }
 export function defaults(world){
   return {camera:world.camera.slice(),params:world.params.map(x=>x[3]),
-    seed:0,sun:0,fog:1,style:0,mix:1,bloom:.35,exposure:0,speed:1,edits:{},selected:0}
+    seed:0,sun:0,fog:world.fog??1,style:0,mix:1,bloom:world.bloom??.35,exposure:0,speed:1,edits:{},selected:0}
 }

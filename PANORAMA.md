@@ -8,7 +8,25 @@ Paint a shader onto a 360° world. Turn the camera, change the shader, and the p
 
 **Try the brush.** Select **Blueprint → Brush → Style**. Paint across the brass rings, then click **Gold leaf**. Right-drag or select **Look** to turn around. Switch **Style area** back to **Entire world** to keep the mask for later. **Source** compares the unedited panorama from the same angle.
 
-## Four worlds, eight looks
+## Daylight
+
+Five unpopulated painted landscapes. Open a panorama below, or use the reference links in the 3D editor’s **Worlds** panel.
+
+![Views of the five panoramas rendered by the editor](docs/daylight.jpg)
+
+| World | Open panorama | GLSL uWorld |
+|---|---|---|
+| Citrine Mile | [View in 360°](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=citrine) | 5 |
+| Apricot Heights | [View in 360°](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=vesper) | 6 |
+| Salt Basilica | [View in 360°](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=undertow) | 7 |
+| Breakwater | [View in 360°](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=breakwater) | 8 |
+| Sorbet Canyon | [View in 360°](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=sorbet) | 9 |
+
+Native starts with particles and relief lighting off to preserve the painted colors. Try Living for moving sunlight or reflections. Shift-drag to lean within the estimated depth field. Each painting has one central viewpoint.
+
+[Seedream 5.5 Edit](https://fal.ai/models/bytedance/seedream/v5.5/edit) generated new 3840 × 2160 paintings using selected public frames by [Personality](https://x.com/hi_personality) as visual references. Each painting became the image input for Iris360 Pro. The [recipes](assets/recipes.json) record both stages including the reference links. The source frames are external and their availability may change.
+
+## Original four worlds
 
 | Jump into a world | Try this |
 |---|---|
@@ -64,7 +82,7 @@ vec3 style(vec3 color, vec3 dir, float nearDepth) {
 }
 ```
 
-Color is sRGB. Direction is a unit vector with +Y up and +Z at the panorama center. Use `sampleColor(dir)`, `sampleDepth(dir)`, `uDetail` (0–1), `uTime` (seconds) and `uWorld` (0–3, or 4 for local images). For effects that stay fixed as you look around, use direction instead of screen coordinates.
+Color is sRGB. Direction is a unit vector with +Y up and +Z at the panorama center. Use `sampleColor(dir)`, `sampleDepth(dir)`, `uDetail` (0–1), `uTime` (seconds) and `uWorld` (0–3 and 5–9 for built-ins, 4 for local images). For effects that stay fixed as you look around, use direction instead of screen coordinates.
 
 - [Presets and particles](src/styles.js) · [Living shader](src/living.js)
 - [Projection, lighting and brush GLSL](src/base.js) · [WebGL renderer](src/engine.js)
@@ -72,7 +90,7 @@ Color is sRGB. Direction is a unit vector with +Y up and +Z at the panorama cent
 
 ### Artwork and depth
 
-The four 4096 × 2048 panoramas were generated with [Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro). [Recipes](assets/recipes.json) include the prompts, seeds, model inputs and original JPEG links. The editor serves local WebP copies. [Depth Anything V2 Small](tools/depth.md) produced the relative depth maps offline. Generation is separate from the editor. No API key or paid model call is needed to use it.
+The nine 4096 × 2048 panoramas were generated with [Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro). [Recipes](assets/recipes.json) include the prompts, seeds, model inputs and original JPEG links. The editor serves local WebP copies. [Depth Anything V2 Small](tools/depth.md) produced the relative depth maps offline. Generation is separate from the editor. No API key or paid model call is needed to use it.
 
 The style gallery and direct editing controls take inspiration from [Castle Editor](https://github.com/gokayfem/castle-editor).
 

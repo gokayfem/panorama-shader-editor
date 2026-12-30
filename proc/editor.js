@@ -110,7 +110,7 @@ function open(i,entry=sessions[i]){
   active=sessions[i]=entry
   state=active.state
   $('world-title').replaceChildren()
-  el($('world-title'),'small','WORLD  0'+(i+1)+'   /   0'+worlds.length)
+  el($('world-title'),'small','WORLD  '+String(i+1).padStart(2,'0')+'   /   '+String(worlds.length).padStart(2,'0'))
   el($('world-title'),'span',entry.scene.name)
   strip.replaceChildren()
   looks.forEach((name,j)=>{
@@ -198,6 +198,9 @@ function slider(name,v,min,max,step,fn,track=true){
   }
   input.onchange=input.onblur=()=>editing=false
 }
+// Pixel budget is local to the device and independent of project lighting.
+let quality=1
+const budgets=[1.15e6,3.69e6,8.2944e6]
 const settings=[
   ['sun','Light rotation',-180,180,1],['fog','Atmosphere',0,2,.01],
   ['bloom','Bloom',0,1,.01],['exposure','Exposure',-2,2,.05],
@@ -217,6 +220,14 @@ const tools={
      pressed(b,i===world)
    })
    note('Drag to look. Scroll or pinch to move. Use Pick to edit a structure.')
+   const id=active.scene.id
+   const reference=(label,key)=>wide(label,'worlds',()=>window.open('./panorama.html?world='+key,'_blank','noopener'))
+   if(id==='lagoon'){
+     reference('Sea bridges · 360°','undertow')
+     reference('Castle · 360°','vesper')
+   }else{
+     reference('Painted worlds · 360°',['jelly','cloud','geode','paper'].includes(id)?'citrine':id)
+   }
    wide('Controls & credits','look',()=>show('about'))
  },
  shape(){
@@ -272,6 +283,14 @@ const tools={
    if(id)note('Height scales from Y = 0. Edits use world axes. Structures can intersect.')
  },
  light(){
+   const qualityMenu=el(panel,'select')
+   qualityMenu.ariaLabel='Render resolution'
+   for(const [i,name] of ['Performance · up to 1 MP','Balanced · up to 3.7 MP','Fine · up to 8.3 MP'].entries()){
+     qualityMenu.add(new Option(name,i))
+   }
+   qualityMenu.value=quality
+   qualityMenu.onchange=()=>{quality=+qualityMenu.value;dirty=true}
+   note('Fine renders extra pixels for smoother edges. Lower the resolution for faster flight.')
    for(const [key,name,min,max,step] of settings){
      slider(name,state[key],min,max,step,v=>state[key]=v)
    }
@@ -520,7 +539,8 @@ function render(now){
     quick.value=state.params[moments[active.scene.id].index]
     if(t>=5.5)stopMoment()
   }
-  const scale=Math.min(devicePixelRatio,2,Math.sqrt(2.5e6/(innerWidth*innerHeight)))
+  const scale=Math.min(quality===2?Math.max(2,devicePixelRatio):devicePixelRatio,
+    4096/Math.max(innerWidth,innerHeight),Math.sqrt(budgets[quality]/(innerWidth*innerHeight)))
   const w=Math.max(1,Math.round(innerWidth*scale)),h=Math.max(1,Math.round(innerHeight*scale))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}
   if(!contextLost&&(dirty||!paused)){

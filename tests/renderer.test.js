@@ -1,4 +1,5 @@
 import { before, after, test } from 'node:test'
+import { worlds, defaults } from '../src/worlds.js'
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
 
@@ -128,17 +129,21 @@ test('brush wraps at the seam, survives restore and respects Original', () => pa
     check(difference(original, native) < 0.1, 'Original did not bypass edits')
 }))
 
-for (const [world, id] of ['tide', 'ember', 'reef', 'dune'].entries()) {
-    test('bundled panorama and depth — ' + id, () => page.evaluate(async ({ world, id }) => {
+for (const [index, { id }] of worlds.entries()) {
+    test('bundled panorama and depth — ' + id, () => page.evaluate(async ({ state, id }) => {
         const image = await load('/assets/' + id + '.webp')
         const map = await load('/assets/' + id + '-depth.png')
         check(image.width === 4096 && image.height === 2048, 'Unexpected panorama resolution')
         check(map.width === map.height * 2, 'Depth aspect ratio mismatch')
         reset(image, map)
-        check(patterned(frame({ world })), 'Empty panorama')
+        check(patterned(frame(state)), 'Empty panorama')
+        if (state.shaderId >= 5) {
+            engine.setCode(styles.find(s => s.id === 'living').code)
+            check(difference(frame(state, 0), frame(state, 3)) > 0.01, 'Static Living shader')
+        }
         engine.setCode('vec3 style(vec3 color, vec3 dir, float z) { return vec3(z); }')
-        check(patterned(frame({ world })), 'Flat depth')
-    }, { world, id }))
+        check(patterned(frame(state)), 'Flat depth')
+    }, { state: defaults(index), id }))
 }
 
 test('paint and erase track the cursor with parallax', () => page.evaluate(() => {

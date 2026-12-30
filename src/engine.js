@@ -156,7 +156,7 @@ export function createEngine(canvas) {
             bind(1, photo, u.p_photo)
             bind(2, mask, u.p_mask)
             gl.uniform2f(u.uResolution, canvas.width, canvas.height)
-            gl.uniform1i(u.uWorld, s.world || 0)
+            gl.uniform1i(u.uWorld, s.shaderId ?? s.world ?? 0)
             gl.uniform1f(u.uTime, time)
             gl.uniform1f(u.uDetail, s.detail ?? 0.5)
             gl.uniform1f(u.uMotion, s.motion || 0)

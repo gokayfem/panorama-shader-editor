@@ -95,6 +95,18 @@ vec3 lvLight(vec3 c, vec3 d, float z) {
              + arcs*smoothstep(.06,.22,d.y)*(1.-smoothstep(.02,.12,z)));
     }
 
+    // Sweeping bands of sunshine on foliage and warm cloud edges.
+    if (uWorld == 5 || uWorld == 6) {
+        float wash = sin(12.*d.x+3.*sin(7.*d.z)+2.*z-.68*t);
+        float mask = uWorld==5 ? smoothstep(.02,.25,c.g-c.b) : lvWarm(c);
+        return c + gold * mask * (.025+.13*wash);
+    }
+    if (uWorld >= 7 && uWorld <= 9) {
+        float water = smoothstep(.04,.29,min(c.g,c.b)-c.r)
+                    * (1.-smoothstep(-.06,uWorld==8 ? .45 : .08,d.y));
+        return c+vec3(.62,1.,.91)*water*.22*lvRipple(9.*floorPos,.77*t);
+    }
+
     // Reef and custom panoramas. Fan rays out from the surface.
     vec3 axis = normalize(vec3(-.42,1.,.24));
     vec3 side = cross(d,axis);

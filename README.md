@@ -1,12 +1,40 @@
-# Atelier 3D · Procedural world editor
+# Panorama to Editable Procedural Worlds
 
-[**Open Cloud Kingdom →**](https://gokayfem.github.io/panorama-shader-editor/?world=cloud) · [**Unfold a paper sea →**](https://gokayfem.github.io/panorama-shader-editor/?world=paper)
+[**Open the 3D editor →**](https://gokayfem.github.io/panorama-shader-editor/) · [**Explore the painted panoramas →**](https://gokayfem.github.io/panorama-shader-editor/panorama.html?world=undertow)
 
-Fly through eight worlds built in GLSL. Lower the clouds to reveal a city, plant a crystal where you tap, or send a wave through a valley of gel. Edit the shader while you're inside the world and export the result as a single HTML file.
+Fly through fourteen GLSL worlds in your browser. Edit the geometry, materials and lighting as you explore, then export a standalone HTML viewer. No install or API key is required.
+
+[![Lagoon, a castle beyond flower-covered arches over a blue sea](docs/lagoon.jpg)](https://gokayfem.github.io/panorama-shader-editor/?world=lagoon)
+
+## Six new examples
+
+[**Lagoon**](https://gokayfem.github.io/panorama-shader-editor/?world=lagoon) opens first. Press **Approach** to fly toward the castle. Press **V** for an elevated view, open **Pick** and click a turret. **Move X** and **Height ×** move and scale the castle, its island and its waterfalls together. **Shape → Arcade height** changes the bridges independently.
+
+The [Lagoon shader](proc/scenes/lagoon.js) combines the arches from Salt Basilica with the castle from Apricot Heights. Both panorama references are linked in **Worlds**. The five examples below each pair a painted panorama with a hand-coded 3D interpretation.
+
+![Five GLSL worlds rendered from their entry cameras](docs/daylight-3d.jpg)
+
+| Open in 3D | Guided flight | Geometry and materials |
+|---|---|---|
+| [Breakwater](https://gokayfem.github.io/panorama-shader-editor/?world=breakwater) | Surf between curling breakers | [Wave surfaces, foam, causeway](proc/scenes/breakwater.js) |
+| [Salt Basilica](https://gokayfem.github.io/panorama-shader-editor/?world=undertow) | Cross the arcade and rise to the rose window | [Pier bundles, flowers, tracery and glass](proc/scenes/undertow.js) |
+| [Sorbet Canyon](https://gokayfem.github.io/panorama-shader-editor/?world=sorbet) | Drift past the striped sandstone | [Arches, river, stairs, palms](proc/scenes/sorbet.js) |
+| [Citrine Mile](https://gokayfem.github.io/panorama-shader-editor/?world=citrine) | Glide along the flower-lined road | [Vaults, waterfalls and meadows](proc/scenes/citrine.js) |
+| [Apricot Heights](https://gokayfem.github.io/panorama-shader-editor/?world=vesper) | Ascend toward the flying bridges | [Viaducts, castle, cloud sea](proc/scenes/vesper.js) |
+
+Use **7** for Clay and **1** for the illustrated finish. Under **Light**, choose **Fine** for smoother edges or **Performance** for faster flight.
+
+In Breakwater the center and the two wave sections share boundary vertices and material coordinates. The curve rolls over the lip and slopes back to sea level. The lip curls after the swell rises, and spray increases as the lip pitches forward. These are animated parametric surfaces. Hiding a breaker flattens that section of the sea. Its lateral movement is limited near the center to keep the trough closed.
+
+The [shared shader code](proc/scenes/pigment.js) defines cloud shading, water reflections, distance haze and the illustrated finish. The five scenes use the Daylight paintings below as visual studies. Each is hand-built from parametric surfaces. The renderer generates the geometry and color on the GPU. The menus show small renders of each look. The worlds also run with images blocked.
+
+## Daylight · five painted panoramas
+
+Seedream 5.5 generated the illustrations. [Sperid Labs’ Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro) expanded them into 360° panoramas. Choose **Worlds → Painted worlds · 360°** in any of the five scenes to see its reference in the panorama editor. [Views, controls and generation details](PANORAMA.md#daylight)
+
+## Interactive worlds
 
 [![Jelly arches, a castle above the clouds, a quartz cavern and an illustrated paper sea](docs/new-worlds.jpg)](https://gokayfem.github.io/panorama-shader-editor/?world=cloud)
-
-## Four new worlds
 
 Each has a short camera sequence and a slider above the viewport. Press the play button next to the slider, then drag to take over. **Undo** restores the previous shape and camera. **V** cycles through three viewpoints.
 
@@ -60,7 +88,7 @@ Copy the address bar to share the selected world and look. Save a project to sha
 
 ## Export
 
-- **3D viewer · HTML** embeds the selected world, renderer and flight controls in a single file. The four new worlds keep their guided sequence, main slider and tap gestures where available. It opens offline in a WebGL 2 browser and contains no picture of the scene.
+- **3D viewer · HTML** embeds the selected world, renderer and flight controls in a single file. Ten worlds keep their guided sequence, main slider and tap gestures where available. It opens offline in a WebGL 2 browser and contains no picture of the scene.
 - **Save project · JSON** stores the active world's applied shader code, parameters, part edits, surface hits, camera and animation state. Reopen it in **Export → Open project**. Draft code and undo history stay in the tab. Only open projects and run shaders you trust.
 - **Current view · PNG** renders the viewport without controls or selection highlights.
 - **360° panorama · PNG** renders six overlapping perspectives at the current camera position and time. The result is a 2048 × 1024 equirectangular image with a level horizon and your heading at the center. Screen-space effects can vary across face boundaries.
@@ -87,7 +115,7 @@ Five GLSL sections are live-editable. Changes compile together. A failed compila
 
 ### From panoramic studies to procedural scenes
 
-[Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro) generated the four [reference illustrations](assets/recipes.json). The original four worlds are hand-coded interpretations of those studies. The four newer worlds were built directly in GLSL. Shapes, materials and unseen sides were authored for each scene. There is no automatic image-to-geometry conversion or model call at runtime.
+[Sperid Labs Iris360 Pro on fal](https://fal.ai/models/speridlabs/iris360-pro) generated the four [reference illustrations](assets/recipes.json). The original four worlds are hand-coded interpretations of those studies. Jelly Basin, Cloud Kingdom, Living Geode and Folded Sea were built directly in GLSL. Shapes, materials and unseen sides were authored for each scene. There is no automatic image-to-geometry conversion or model call at runtime.
 
 The style gallery uses small previews rendered from these scenes. The older [panorama painting editor](https://gokayfem.github.io/panorama-shader-editor/panorama.html) uses the image and depth assets separately. [Its documentation](PANORAMA.md) covers opening older projects. The editing controls take inspiration from [Castle Editor](https://github.com/gokayfem/castle-editor).
 
@@ -103,4 +131,4 @@ npx playwright install --only-shell chromium
 npm test
 ```
 
-[Procedural tests](tests/procedural.test.js) block images, allow only local JavaScript modules, render all eight worlds and check camera movement, geometry edits, style changes, picking and shader error recovery. The [offline viewer test](tests/viewer.test.js) opens an exported world, plants a crystal, runs the guided sequence and resets the view. [Legacy tests](tests/renderer.test.js) cover the separate panorama editor. Set `CHROME_PATH` to use a local Chrome executable.
+[Procedural tests](tests/procedural.test.js) block images, allow only local JavaScript modules, render all fourteen worlds and check camera movement, geometry edits, style changes, picking and shader error recovery. The [offline viewer test](tests/viewer.test.js) opens an exported world, plants a crystal, runs the guided sequence and resets the view. [Legacy tests](tests/renderer.test.js) cover the separate panorama editor. Set `CHROME_PATH` to use a local Chrome executable.

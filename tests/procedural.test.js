@@ -36,7 +36,7 @@ after(async () => {
     assert.deepEqual(blocked, [])
 })
 
-for (const id of ['ember', 'reef', 'dune', 'tide', 'jelly', 'cloud', 'geode', 'paper']) {
+for (const id of ['ember', 'reef', 'dune', 'tide', 'jelly', 'cloud', 'geode', 'paper', 'breakwater', 'citrine', 'sorbet', 'vesper', 'undertow', 'lagoon']) {
     test(id + ' renders and responds to movement, geometry and style without images', async () => {
         const result = await page.evaluate(async id => {
             const { worlds, defaults: makeState } = await import('/proc/worlds.js')
@@ -248,4 +248,89 @@ test('guided camera paths and parameter sweeps stay within editable bounds', asy
             assert.ok(s.params.every((v,j)=>v>=scene.params[j][1] && v<=scene.params[j][2]))
         }
     }
+})
+
+test('Breakwater shares positions and material coordinates along every trough row', async () => {
+    // Read the GLSL model itself. A color screenshot can miss a subpixel crack.
+    const delta = await page.evaluate(async () => {
+        const { default: wave } = await import('/proc/scenes/breakwater.js')
+        const { head } = await import('/proc/shaders.js')
+        const rows = wave.groups[0][2]
+        if (wave.groups[1][2] !== rows) throw Error('Sea strip tessellations differ')
+        const gl = document.createElement('canvas').getContext('webgl2')
+        const prog = gl.createProgram()
+        function attach(type, code) {
+            const shader = gl.createShader(type)
+            gl.shaderSource(shader, code)
+            gl.compileShader(shader)
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+            gl.attachShader(prog, shader)
+        }
+        attach(gl.VERTEX_SHADER, head + wave.common + wave.vertex + `
+            uniform vec4 edit;
+            out float error;
+            void main(){
+                float t=float(gl_VertexID/2)/float(${rows});
+                int k=gl_VertexID%2;
+                vec3 a,b;
+                vec3 left=model(0,0,vec2(float(k),t),a);
+                engTransform=edit;
+                vec3 right=model(1,k,vec2(0,t),b);
+                right.y*=engTransform.w;
+                right+=engTransform.xyz;
+                error=length(right-left)+length(b-a);
+                gl_Position=vec4(0,0,0,1);
+            }`)
+        attach(gl.FRAGMENT_SHADER, '#version 300 es\nvoid main(){}')
+        gl.transformFeedbackVaryings(prog, ['error'], gl.INTERLEAVED_ATTRIBS)
+        gl.linkProgram(prog)
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog))
+        gl.useProgram(prog)
+        const result = new Float32Array((rows+1)*2)
+        const target = gl.TRANSFORM_FEEDBACK_BUFFER
+        gl.bindBufferBase(target, 0, gl.createBuffer())
+        gl.bufferData(target, result.byteLength, gl.STREAM_READ)
+        gl.enable(gl.RASTERIZER_DISCARD)
+        let worst = 0
+        for (const [time,swell,curl,edit] of [
+            [0,1,1,[0,0,0,1]], [4,.55,.58,[-4,2,9,.6]],
+            [11,1.5,1.19,[3,1,-8,1.4]], [6,1,1,[0,0,0,0]]
+        ]) {
+            gl.uniform1f(gl.getUniformLocation(prog,'uTime'),time)
+            gl.uniform1fv(gl.getUniformLocation(prog,'uP'),[swell,curl,1,1])
+            gl.uniform4fv(gl.getUniformLocation(prog,'edit'),edit)
+            gl.beginTransformFeedback(gl.POINTS)
+            gl.drawArrays(gl.POINTS,0,result.length)
+            gl.endTransformFeedback()
+            gl.getBufferSubData(target,0,result)
+            if(gl.getError()!==gl.NO_ERROR)throw Error('Wave geometry readback failed')
+            worst=Math.max(worst,...result)
+        }
+        gl.getExtension('WEBGL_lose_context')?.loseContext()
+        return worst
+    })
+    assert.ok(delta < .00001, 'Trough boundary mismatch: '+delta)
+})
+
+test('Lagoon castle follows part edits and can be hidden independently', async () => {
+    const ids = await page.evaluate(async () => {
+        const { worlds, defaults } = await import('/proc/worlds.js')
+        const scene = worlds.find(w => w.id === 'lagoon')
+        renderer.load(scene)
+        const s = defaults(scene)
+        s.camera = scene.views[0]
+        const center = () => renderer.pick(s, 1, .5, .38)
+        const original = center()
+        s.edits[3000] = [-28, 0, 0, 1]
+        const moved = center(), left = renderer.pick(s, 1, .32, .38)
+        s.edits[3000] = [0, 0, 0, 0]
+        const hidden = center()
+        delete s.edits[3000]
+        return { original, moved, left, hidden, restored: center() }
+    })
+    assert.equal(ids.original, 3000)
+    assert.notEqual(ids.moved, 3000)
+    assert.equal(ids.left, 3000)
+    assert.notEqual(ids.hidden, 3000)
+    assert.equal(ids.restored, 3000)
 })

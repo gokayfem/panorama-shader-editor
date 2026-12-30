@@ -42,5 +42,164 @@
       "seed": 18395
     },
     "original": "https://v3b.fal.media/files/b/0ab8667b/FpO6sn3hUsicohsN5IG6N_1e0f8fdcd69749f696a82f35f3941a4b.jpg"
+  },
+  {
+    "id": "citrine",
+    "input": {
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 63752,
+      "image_urls": [
+        "https://v3b.fal.media/files/b/0ab888f7/7c3ofxq-aYR5HgbOA7aX2_3b5a048de1d24ca7be1bf54a519c0d7c.png"
+      ],
+      "prompt": "Stand inside this exact hand-painted world. Continue the same airy light, brilliant rich colors, intricate drawn linework, painterly texture and monumental scale of the illustration all the way around. Midsummer at the very bottom of a colossal green colonnade. Tilted banks of intensely luminous lemon-lime grass covered in tiny coral poppies. A very narrow ivory ribbon road winds in a long sensual S through this meadow to the left of center. Gigantic rectangular cliffs entirely overgrown in verdant foliage grow ACROSS the valley high overhead, one behind another like the ribs of infinity. Cascades and hanging gardens. Sun shines laterally between the ribs, extravagant diagonal bars of sunlight and transparent peacock teal shadows. Sky framed in the gaps is pure bright cerulean with billowy white clouds. Low point of view from flowers at the roadside. Absolutely empty of characters in every direction. No people, silhouettes, creatures, birds, vehicles, lanterns, lettering or watermark."
+    },
+    "endpoint": "speridlabs/iris360-pro",
+    "original": "https://v3b.fal.media/files/b/0ab8890d/sjzvA6c29w0Ip9HKEq7CK_691dcf2f564f4cacaf0d060ec42083a2.jpg",
+    "reference": {
+      "id": "seed-citrine",
+      "input": {
+        "image_urls": [
+          "https://pbs.twimg.com/amplify_video_thumb/2132517409986867200/img/RcBSbhwOcSucg-KV.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2133349404799369216/img/9_kgT2DpDdVqgyrR.jpg"
+        ],
+        "image_size": {
+          "width": 3840,
+          "height": 2160
+        },
+        "output_format": "png",
+        "prompt": "Create a completely NEW original landscape illustration. Use the supplied frames ONLY for the hand-painted vintage animation aesthetic, fantastic sense of scale and depth. Change the composition and subject and make it MUCH lighter, brighter, vivid and sun-drenched. Pure unpopulated background art, everything is architecture and landscape, absolutely no figures, characters, people, silhouettes of people, animals, birds, vehicles, lamps or lettering anywhere. Midsummer at the very bottom of a colossal green colonnade. Tilted banks of intensely luminous lemon-lime grass covered in tiny coral poppies. A very narrow ivory ribbon road winds in a long sensual S through this meadow to the left of center. Gigantic rectangular cliffs entirely overgrown in verdant foliage grow ACROSS the valley high overhead, one behind another like the ribs of infinity. Cascades and hanging gardens. Sun shines laterally between the ribs, extravagant diagonal bars of sunlight and transparent peacock teal shadows. Sky framed in the gaps is pure bright cerulean with billowy white clouds. Low point of view from flowers at the roadside. Painted cel background from a breathtaking 1980s animated epic, extravagant tiny details in fine colored pen with broken, scratchy gouache texture and sharp graphic cel shadow shapes. Airy high-key value structure with deep jewel-colored accents. Strong color separation, nuanced pastel light, bold asymmetrical composition, layers upon layers to the horizon. Full bleed single widescreen painting."
+      },
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "original": "https://v3b.fal.media/files/b/0ab888f7/7c3ofxq-aYR5HgbOA7aX2_3b5a048de1d24ca7be1bf54a519c0d7c.png"
+    }
+  },
+  {
+    "id": "vesper",
+    "input": {
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 63751,
+      "image_urls": [
+        "https://v3b.fal.media/files/b/0ab888f7/qq0F82f8PEU6xBUJWZfAN_93bd11fed9674b0baab88c4e62f6931c.png"
+      ],
+      "prompt": "Stand inside this exact hand-painted world. Continue the same airy light, brilliant rich colors, intricate drawn linework, painterly texture and monumental scale of the illustration all the way around. An impossible coastal road suspended in the morning sky. From the empty curve of a slender vermilion viaduct soaring over a warm cloud sea look toward a wildly ornate sprawling ivory castle with sharp turquoise roofs perched on a floating crag to the right. Smaller distant drifting crags casting lilac shadows on the clouds. Exquisite hairline red looping roads wind between the islands. Tiny Mediterranean greenery and bright pink flowering trees spilling down the crag. Low apricot sun at left, glorious whorls of enormous coral pink, peach and butter-yellow clouds soaring up into clear aquamarine-blue sky. Gleaming warm reflections on empty pavement. Dazzling morning light. Absolutely empty of characters in every direction. No people, silhouettes, creatures, birds, vehicles, lanterns, lettering or watermark."
+    },
+    "endpoint": "speridlabs/iris360-pro",
+    "original": "https://v3b.fal.media/files/b/0ab8890d/McNFv5elNmuIcu2opOR-K_ffa85a77274049f9b2d25b3d197e0c34.jpg",
+    "reference": {
+      "id": "seed-vesper",
+      "input": {
+        "image_urls": [
+          "https://pbs.twimg.com/amplify_video_thumb/2133349404799369216/img/9_kgT2DpDdVqgyrR.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2136240629395185664/img/oBtxftw3iUN43uk9.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2135449995826638848/img/npKnwkbp5y58Zb_1.jpg"
+        ],
+        "image_size": {
+          "width": 3840,
+          "height": 2160
+        },
+        "output_format": "png",
+        "prompt": "Create a completely NEW original landscape illustration. Use the supplied frames ONLY for the hand-painted vintage animation aesthetic, fantastic sense of scale and depth. Change the composition and subject and make it MUCH lighter, brighter, vivid and sun-drenched. Pure unpopulated background art, everything is architecture and landscape, absolutely no figures, characters, people, silhouettes of people, animals, birds, vehicles, lamps or lettering anywhere. An impossible coastal road suspended in the morning sky. From the empty curve of a slender vermilion viaduct soaring over a warm cloud sea look toward a wildly ornate sprawling ivory castle with sharp turquoise roofs perched on a floating crag to the right. Smaller distant drifting crags casting lilac shadows on the clouds. Exquisite hairline red looping roads wind between the islands. Tiny Mediterranean greenery and bright pink flowering trees spilling down the crag. Low apricot sun at left, glorious whorls of enormous coral pink, peach and butter-yellow clouds soaring up into clear aquamarine-blue sky. Gleaming warm reflections on empty pavement. Dazzling morning light. Painted cel background from a breathtaking 1980s animated epic, extravagant tiny details in fine colored pen with broken, scratchy gouache texture and sharp graphic cel shadow shapes. Airy high-key value structure with deep jewel-colored accents. Strong color separation, nuanced pastel light, bold asymmetrical composition, layers upon layers to the horizon. Full bleed single widescreen painting."
+      },
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "original": "https://v3b.fal.media/files/b/0ab888f7/qq0F82f8PEU6xBUJWZfAN_93bd11fed9674b0baab88c4e62f6931c.png"
+    }
+  },
+  {
+    "id": "undertow",
+    "input": {
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 63753,
+      "image_urls": [
+        "https://v3b.fal.media/files/b/0ab888f8/O0b4PA1aKD2UA80k05VO4_e39bb6a4fa0f424888aec97cf16cb3e2.png"
+      ],
+      "prompt": "Stand inside this exact hand-painted world. Continue the same airy light, brilliant rich colors, intricate drawn linework, painterly texture and monumental scale of the illustration all the way around. Summer in a flooded cathedral city. Viewed from a low broken white marble stair above crystalline sparkling turquoise surf. An immense asymmetrical procession of pierced ivory Gothic stone bridges covered in delicate lacework and gold, striding across the lagoon and framing a brilliant distant sunlit white city. Upper terraces erupt in great curtains of brilliant fuchsia bougainvillea and tangerine trumpet vine. Sea washes through doorways, white foam swirls and caustic light cast up onto vaulted undersides. Lapis to sky-blue overhead, cloud sails of warm vanilla and pink. Raking midday sunshine, turquoise and violet bounce light. Exhilarating upward scale. Absolutely empty of characters in every direction. No people, silhouettes, creatures, birds, vehicles, lanterns, lettering or watermark."
+    },
+    "endpoint": "speridlabs/iris360-pro",
+    "original": "https://v3b.fal.media/files/b/0ab8890d/fnJ7nhyiSwmHUsLpJXXOC_4ce971bdf8fc44a7b3ff06825840402a.jpg",
+    "reference": {
+      "id": "seed-undertow",
+      "input": {
+        "image_urls": [
+          "https://pbs.twimg.com/amplify_video_thumb/2133978730326585344/img/uF_nzlsUBcN1HETj.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2133268004532293632/img/15gh_60nugDnAzbK.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2132517409986867200/img/RcBSbhwOcSucg-KV.jpg"
+        ],
+        "image_size": {
+          "width": 3840,
+          "height": 2160
+        },
+        "output_format": "png",
+        "prompt": "Create a completely NEW original landscape illustration. Use the supplied frames ONLY for the hand-painted vintage animation aesthetic, fantastic sense of scale and depth. Change the composition and subject and make it MUCH lighter, brighter, vivid and sun-drenched. Pure unpopulated background art, everything is architecture and landscape, absolutely no figures, characters, people, silhouettes of people, animals, birds, vehicles, lamps or lettering anywhere. Summer in a flooded cathedral city. Viewed from a low broken white marble stair above crystalline sparkling turquoise surf. An immense asymmetrical procession of pierced ivory Gothic stone bridges covered in delicate lacework and gold, striding across the lagoon and framing a brilliant distant sunlit white city. Upper terraces erupt in great curtains of brilliant fuchsia bougainvillea and tangerine trumpet vine. Sea washes through doorways, white foam swirls and caustic light cast up onto vaulted undersides. Lapis to sky-blue overhead, cloud sails of warm vanilla and pink. Raking midday sunshine, turquoise and violet bounce light. Exhilarating upward scale. Painted cel background from a breathtaking 1980s animated epic, extravagant tiny details in fine colored pen with broken, scratchy gouache texture and sharp graphic cel shadow shapes. Airy high-key value structure with deep jewel-colored accents. Strong color separation, nuanced pastel light, bold asymmetrical composition, layers upon layers to the horizon. Full bleed single widescreen painting."
+      },
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "original": "https://v3b.fal.media/files/b/0ab888f8/O0b4PA1aKD2UA80k05VO4_e39bb6a4fa0f424888aec97cf16cb3e2.png"
+    }
+  },
+  {
+    "id": "breakwater",
+    "input": {
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 63755,
+      "image_urls": [
+        "https://v3b.fal.media/files/b/0ab888ff/KfrgQwuiXu2NaP65vTpiB_7b9e4f8c45444dc79e74445dc3364016.png"
+      ],
+      "prompt": "Stand inside this exact hand-painted world. Continue the same airy light, brilliant rich colors, intricate drawn linework, painterly texture and monumental scale of the illustration all the way around. Inside the curve of an impossible sea. The ocean itself lifts into the air on both sides of a thin vermilion causeway like a gargantuan curved wall of brilliant transparent turquoise, layered curling waves hundreds of meters tall, dramatic sweeping cobalt ink arcs and dazzling filigree of ivory foam hanging high overhead. On the horizon at the end of the S curve is one tiny jagged island crowned with lemon green grass. An explosion of luminous mango and apricot cumulus behind it. Wide open sky, glittering water, streaks of brilliant reflected sunlight. Thrillingly dynamic ultra low camera. Entire world made of surging surf, clouds and vermilion road. Graphic turquoise, intense ultramarine and red against sunlit cream. Absolutely empty of characters in every direction. No people, silhouettes, creatures, birds, vehicles, lanterns, lettering or watermark."
+    },
+    "endpoint": "speridlabs/iris360-pro",
+    "original": "https://v3b.fal.media/files/b/0ab8891e/DlBvrAbfZ3Q8KQ8biqksW_eec71f45b59a4083987d51811be00b90.jpg",
+    "reference": {
+      "id": "seed-breakwater",
+      "input": {
+        "image_urls": [
+          "https://pbs.twimg.com/amplify_video_thumb/2133978730326585344/img/uF_nzlsUBcN1HETj.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2132517409986867200/img/RcBSbhwOcSucg-KV.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2133349404799369216/img/9_kgT2DpDdVqgyrR.jpg"
+        ],
+        "image_size": {
+          "width": 3840,
+          "height": 2160
+        },
+        "output_format": "png",
+        "prompt": "Create a completely NEW original landscape illustration. Use the supplied frames ONLY for the hand-painted vintage animation aesthetic, fantastic sense of scale and depth. Change the composition and subject and make it MUCH lighter, brighter, vivid and sun-drenched. Pure unpopulated background art, everything is architecture and landscape, absolutely no figures, characters, people, silhouettes of people, animals, birds, vehicles, lamps or lettering anywhere. Inside the curve of an impossible sea. The ocean itself lifts into the air on both sides of a thin vermilion causeway like a gargantuan curved wall of brilliant transparent turquoise, layered curling waves hundreds of meters tall, dramatic sweeping cobalt ink arcs and dazzling filigree of ivory foam hanging high overhead. On the horizon at the end of the S curve is one tiny jagged island crowned with lemon green grass. An explosion of luminous mango and apricot cumulus behind it. Wide open sky, glittering water, streaks of brilliant reflected sunlight. Thrillingly dynamic ultra low camera. Entire world made of surging surf, clouds and vermilion road. Graphic turquoise, intense ultramarine and red against sunlit cream. Painted cel background from a breathtaking 1980s animated epic, extravagant tiny details in fine colored pen with broken, scratchy gouache texture and sharp graphic cel shadow shapes. Airy high-key value structure with deep jewel-colored accents. Strong color separation, nuanced pastel light, bold asymmetrical composition, layers upon layers to the horizon. Full bleed single widescreen painting."
+      },
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "original": "https://v3b.fal.media/files/b/0ab888ff/KfrgQwuiXu2NaP65vTpiB_7b9e4f8c45444dc79e74445dc3364016.png"
+    }
+  },
+  {
+    "id": "sorbet",
+    "input": {
+      "width": 4096,
+      "enhance_prompt": false,
+      "seed": 63751,
+      "image_urls": [
+        "https://v3b.fal.media/files/b/0ab88900/TkzyUbq1R8aw5JmesAJz3_c5e7aa9fdfa0416a8b4b2148738ffeff.png"
+      ],
+      "prompt": "Stand inside this exact hand-painted world. Continue the same airy light, brilliant rich colors, intricate drawn linework, painterly texture and monumental scale of the illustration all the way around. Lost in the painted folds of a giant desert. A thin intensely turquoise meandering river reflects monumental folded sandstone walls sweeping up like billowing silk around a clearing. Hundreds of brilliant candy stripes of hot coral, vivid raspberry pink, orange, custard yellow, persimmon and lilac following the complex swirls of the geology, sharp amethyst shadow wedges. One huge swooping stone loop, cross-bedded eroded fins, narrow winding ivory staircase carved into the flank and a distant oasis of tiny lime green palms. View from a riverbank low down, clear cyan sky, lemon sun and little trails of vanilla clouds. Extravagantly hallucinatory shapes and harmonious rhythms like an exquisitely detailed Japanese woodblock print. Absolutely empty of characters in every direction. No people, silhouettes, creatures, birds, vehicles, lanterns, lettering or watermark."
+    },
+    "endpoint": "speridlabs/iris360-pro",
+    "original": "https://v3b.fal.media/files/b/0ab8891f/hJPxFZNGZHdEv4_v5OOnn_62be9aefc48644a99b9c2fe0fa1cb426.jpg",
+    "reference": {
+      "id": "seed-sorbet",
+      "input": {
+        "image_urls": [
+          "https://pbs.twimg.com/amplify_video_thumb/2132517409986867200/img/RcBSbhwOcSucg-KV.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2133349404799369216/img/9_kgT2DpDdVqgyrR.jpg",
+          "https://pbs.twimg.com/amplify_video_thumb/2133978730326585344/img/uF_nzlsUBcN1HETj.jpg"
+        ],
+        "image_size": {
+          "width": 3840,
+          "height": 2160
+        },
+        "output_format": "png",
+        "prompt": "Create a completely NEW original landscape illustration. Use the supplied frames ONLY for the hand-painted vintage animation aesthetic, fantastic sense of scale and depth. Change the composition and subject and make it MUCH lighter, brighter, vivid and sun-drenched. Pure unpopulated background art, everything is architecture and landscape, absolutely no figures, characters, people, silhouettes of people, animals, birds, vehicles, lamps or lettering anywhere. Lost in the painted folds of a giant desert. A thin intensely turquoise meandering river reflects monumental folded sandstone walls sweeping up like billowing silk around a clearing. Hundreds of brilliant candy stripes of hot coral, vivid raspberry pink, orange, custard yellow, persimmon and lilac following the complex swirls of the geology, sharp amethyst shadow wedges. One huge swooping stone loop, cross-bedded eroded fins, narrow winding ivory staircase carved into the flank and a distant oasis of tiny lime green palms. View from a riverbank low down, clear cyan sky, lemon sun and little trails of vanilla clouds. Extravagantly hallucinatory shapes and harmonious rhythms like an exquisitely detailed Japanese woodblock print. Painted cel background from a breathtaking 1980s animated epic, extravagant tiny details in fine colored pen with broken, scratchy gouache texture and sharp graphic cel shadow shapes. Airy high-key value structure with deep jewel-colored accents. Strong color separation, nuanced pastel light, bold asymmetrical composition, layers upon layers to the horizon. Full bleed single widescreen painting."
+      },
+      "endpoint": "bytedance/seedream/v5.5/edit",
+      "original": "https://v3b.fal.media/files/b/0ab88900/TkzyUbq1R8aw5JmesAJz3_c5e7aa9fdfa0416a8b4b2148738ffeff.png"
+    }
   }
 ]
