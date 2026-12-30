@@ -132,3 +132,25 @@ npm test
 ```
 
 [Procedural tests](tests/procedural.test.js) block images, allow only local JavaScript modules, render all fourteen worlds and check camera movement, geometry edits, style changes, picking and shader error recovery. The [offline viewer test](tests/viewer.test.js) opens an exported world, plants a crystal, runs the guided sequence and resets the view. [Legacy tests](tests/renderer.test.js) cover the separate panorama editor. Set `CHROME_PATH` to use a local Chrome executable.
+
+## Citation
+
+If you use this repository in your work, please cite it using the BibTeX below or the [citation metadata](CITATION.cff). Please also cite any third-party work you use.
+
+Repository maintained by [Gökay Aydoğan](https://www.researchgate.net/profile/Goekay-Aydogan-2) at [fal.ai](https://fal.ai) ([ORCID](https://orcid.org/0000-0002-2343-9433) · [gokay@fal.ai](mailto:gokay@fal.ai)).
+
+<details>
+<summary>📚 <i>BibTeX</i></summary>
+
+```bibtex
+@misc{aydogan2026panoramashadereditor,
+  author       = {Gökay Aydoğan},
+  title        = {{Panorama to Editable Procedural Worlds}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/gokayfem/panorama-shader-editor}},
+  note         = {GitHub repository, fal.ai},
+  url          = {https://github.com/gokayfem/panorama-shader-editor}
+}
+```
+
+</details>
